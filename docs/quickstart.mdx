@@ -64,7 +64,6 @@ The SDKs read their settings from environment variables. In the terminal where y
 
 ```sh
 export TELEMETRY_DEV_API_KEY=td_live_...
-export TELEMETRY_DEV_ENVIRONMENT=development
 export OTEL_SERVICE_NAME=quickstart
 ```
 
@@ -165,7 +164,7 @@ With uv, run `uv run quickstart.py` instead. The program prints `Take the scenic
 
   <Step title="Open the trace">
 
-In the dashboard, open your project and select **Traces**. The new trace is at the top of the list, in the `development` environment. Select it to see its two spans:
+In the dashboard, open your project and select **Traces**. The new trace is at the top of the list, in the `production` environment, the SDKs' default. Select it to see its two spans:
 
 <TraceFigure
   title="The quickstart trace"
@@ -185,7 +184,7 @@ Select the `chat gpt-5-mini` span to read its input and output messages, its 11 
 
 - **Check the key.** Without `TELEMETRY_DEV_API_KEY`, `init()` returns a client that does nothing, and SDK calls don't raise errors. Confirm the variable is set in the same shell that runs the sample.
 - **Read the program's output.** Both SDKs print export failures. A key that telemetry.dev rejects shows `trace ingest failed: 401` in TypeScript and `code: 401` in Python.
-- **Clear the trace filters.** An **Environment** filter set to another environment hides the `development` trace.
+- **Clear the trace filters.** An **Environment** filter set to another environment hides the `production` trace.
 
 ## Environment variables
 
