@@ -1,7 +1,7 @@
 ---
 title: API keys
 description: Create a project key, select its access, limit it to one environment, and revoke it.
-lastModified: 2026-10-30
+lastModified: 2026-12-02
 ---
 
 An API key lets an application send traces, logs, and metrics to one project. A key can also let the application get the prompts of the project, run experiments, and send scores. Each key starts with `td_live_`.
@@ -84,6 +84,18 @@ In both cases, the ingest service rejects the request with `403 environment_mism
 Telemetry without an environment attribute is accepted and gets the key's environment. Read [Set the environment](/platform/environments#set-the-environment).
 
 A key with **Send telemetry** and **Run experiments** access can also send telemetry in the `experiment` environment, because the SDKs record each run of an experiment item there. Read [The environment and the key](/evals/experiments#the-environment-and-the-key).
+
+### Scores of an environment-limited key
+
+A score that an environment-limited key sends counts only on telemetry of the key's environment or of `experiment`. A score with a trace is checked by its trace, also when it has a session. A score with a session and no trace counts only when every trace of the session is in these environments.
+
+The ingest service accepts the score before its trace can arrive, then checks it:
+
+- When the trace or session arrives in another environment, telemetry.dev deletes the score.
+- When the trace or session does not arrive within an hour, telemetry.dev deletes the score. While the project has traces that the ingest service accepted but does not show yet, a score can wait up to 24 hours. telemetry.dev then deletes it.
+- A score of an experiment run is not deleted. telemetry.dev takes it off the trace and keeps it with its run.
+
+Until the check, the score shows in the dashboard as any other score. A session is checked against the traces it has at the time of the check, so a trace that joins the session later is not checked. A key without an environment can score telemetry of any environment.
 
 ## Revoke a key
 

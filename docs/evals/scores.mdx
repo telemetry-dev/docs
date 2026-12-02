@@ -1,7 +1,7 @@
 ---
 title: Scores
 description: Read the scores of traces and sessions, filter traces by a score, add scores by hand, and send the feedback of your users from your app.
-lastModified: 2026-10-30
+lastModified: 2026-12-02
 ---
 
 A score is one result on a trace, a span, a session, or an experiment item. Scores come from [evaluators](/evals/evaluators), from reviewers in [review queues](/evals/review-queues), from members on the trace page, and from your app.
@@ -115,7 +115,9 @@ telemetry_dev.score(name="user_feedback", trace_id=trace_id, value=0, comment="W
 
 `score` does not throw errors into your code. It returns the ID of the score, or `undefined` (`None` in Python) after it reports a `ScoreError`. The error goes to the `onError` (`on_error`) of the client, or to the SDK log when no client is initialized. It makes one request, with no retry. In TypeScript, it waits 10 seconds at most. In Python, `score_async` runs the request in a worker thread.
 
-Each call adds a new score. telemetry.dev does not merge a score with an earlier score of the same name. It also does not examine whether the trace exists.
+Each call adds a new score. telemetry.dev does not merge a score with an earlier score of the same name.
+
+With a key that is [limited to one environment](/platform/api-keys#limit-a-key-to-one-environment), a score counts only on a trace of the key's environments, or on a session whose traces all are. telemetry.dev deletes a score whose trace or session arrives in another environment, or does not arrive within an hour. Read [Scores of an environment-limited key](/platform/api-keys#scores-of-an-environment-limited-key). With a key that accepts every environment, telemetry.dev does not check whether the trace exists.
 
 To send a score from a different language, use `POST /v1/scores`. Read [Send a score](/reference/evals-api#send-a-score).
 

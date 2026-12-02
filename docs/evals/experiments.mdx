@@ -1,7 +1,7 @@
 ---
 title: Experiments
 description: Run a prompt version or your own code on each item of a dataset, score the outputs, and compare them with the baseline in the dashboard or in CI.
-lastModified: 2026-11-19
+lastModified: 2026-12-02
 ---
 
 An experiment runs a prompt version or your code on each item of a [dataset](/evals/datasets), then scores each output with [evaluators](/evals/evaluators). The experiment page compares the scores with the baseline of the dataset, so you can see which items became better or worse.
@@ -130,7 +130,7 @@ If a scorer throws an error or returns a value that is not a score, the item get
 
 Call `init({ environment: "experiment" })` before the run. The `experiment` environment keeps the item traces out of your production pages and metrics. In a different environment, the SDK logs a warning. Without an initialized client, the items record no traces and no cost.
 
-A key with **Send telemetry** and **Run experiments** access can send telemetry in the `experiment` environment, also when the key is [limited to a different environment](/platform/api-keys#limit-a-key-to-one-environment).
+A key with **Send telemetry** and **Run experiments** access can send telemetry in the `experiment` environment, also when the key is [limited to a different environment](/platform/api-keys#limit-a-key-to-one-environment). The scores of the runs then count on traces of the key's environment or of `experiment`. telemetry.dev takes a score off a trace of another environment, or off a trace that does not arrive within an hour, and keeps it with its run.
 
 ### The result and errors
 

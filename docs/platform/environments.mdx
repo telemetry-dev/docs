@@ -1,7 +1,7 @@
 ---
 title: Environments
 description: Label telemetry by deployment, then filter by it, limit API keys to it, and set capture for it.
-lastModified: 2026-10-30
+lastModified: 2026-12-02
 ---
 
 An environment names the deployment that sent telemetry, such as `production`, `staging`, or `development`. Use environments to keep one project's deployments apart: you can filter by environment, limit an API key to one environment, and turn off prompt and response capture for one environment.
@@ -39,7 +39,7 @@ The **Overview**, **Traces**, and **Sessions** pages leave out `experiment` by d
 
 ## Limit an API key to one environment
 
-Enter an **Environment** when you create a key. The key then accepts only telemetry with that environment and rejects other requests with `403 environment_mismatch`. Read [Limit a key to one environment](/platform/api-keys#limit-a-key-to-one-environment).
+Enter an **Environment** when you create a key. The key then accepts only telemetry with that environment and rejects other requests with `403 environment_mismatch`. Its scores count only on telemetry of that environment or of `experiment`. Read [Limit a key to one environment](/platform/api-keys#limit-a-key-to-one-environment) and [Scores of an environment-limited key](/platform/api-keys#scores-of-an-environment-limited-key).
 
 ## Turn off capture for an environment
 

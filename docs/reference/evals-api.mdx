@@ -1,7 +1,7 @@
 ---
 title: Evals API
 description: Read dataset items, run experiments of your code, and send scores over HTTP, with request fields, limits, and error codes.
-lastModified: 2026-10-31
+lastModified: 2026-12-02
 ---
 
 The Evals API lets your code read the items of a dataset, send the outputs of an experiment, and send scores over HTTP. The TypeScript and Python SDKs use this API in `runExperiment` and `score`. Read [Experiments](/evals/experiments) and [Scores](/evals/scores) first.
@@ -113,6 +113,8 @@ This request makes a new experiment each time. Send it again only after a `429`.
 
 The response is `200` with `accepted` and `duplicates`. A run that the experiment has, by `itemId` and `runIndex`, keeps its first post. Thus you can send a request again after a timeout. The request adds all of its runs or none.
 
+With an environment-limited key, the `scores` of a run count on its `traceId` only when the trace is in an environment that the key may send to. telemetry.dev takes a score off a trace in another environment, or off a trace that does not arrive within an hour, and keeps the score with its run.
+
 ### Complete and read the result
 
 `POST /v1/experiments/{id}/complete` answers `200` with the `id` and the `status`. The status stays `running` until telemetry.dev scores the last runs. Then the experiment completes, and telemetry.dev does a check of the pass marks.
@@ -152,6 +154,8 @@ curl https://api.telemetry.dev/v1/scores \
 Give `traceId`, `sessionId`, or the two. Give `value`, `label`, or the two. The label `pass` goes with the value 1, and `fail` with 0. A `pass` or `fail` label without a value gets 1 or 0. `user_feedback` takes the value 1 for up or 0 for down, and no label.
 
 The body can have up to 64 KiB. The response is `202` with the `id` of the score. telemetry.dev applies the redaction of the project to the comment. If the redaction would change the session ID, telemetry.dev drops the session ID. A score without a `traceId` then gets `400`. Each request adds a new score, also for the same name and trace.
+
+With an environment-limited key, the score counts only on telemetry of the key's environment or of `experiment`. A score with a `traceId` is checked by its trace. A score with only a `sessionId` counts when every trace of the session is in these environments. The `202` comes before the check: once the trace or session arrives, telemetry.dev deletes a score outside these environments, and also a score whose trace or session does not arrive within an hour. Read [Scores of an environment-limited key](/platform/api-keys#scores-of-an-environment-limited-key).
 
 ## Errors
 
