@@ -215,13 +215,17 @@ With raising the limits on, an agent with at least 100 turns in the 24 hours bef
 
 **Settings:** **Environments**, separated by commas, and **Minimum calls** (default 50). Left empty, the default, **Environments** watches every environment except `development`, `dev`, `local`, and `experiment`. Rules saved with the earlier default, `production`, now use this one.
 
-Opens when calls to one provider and model fail with the same error type often enough: at least 10 failures, a failure rate above 5%, and at least 3 times the usual rate. When the last hour has fewer calls than **Minimum calls**, the rule uses the last 6 hours.
+Opens when calls to one provider, model, and operation, such as `chat` or `embeddings`, fail with the same error type often enough: at least 10 failures, a failure rate above 5%, and at least 3 times the usual rate. When the last hour has fewer calls than **Minimum calls**, the rule uses the last 6 hours.
 
 The rule counts only model-call spans, not the agent and workflow spans around them, because some SDKs mark an agent span failed when a tool under it failed. It also leaves out calls that a person or your app stopped on purpose: a failed call whose error type contains `abort` or `cancel` in any letter case, such as `AbortError` or `CancelledError`, counts neither as a call nor as a failure. A failed call whose error type names an aborted connection, such as `ECONNABORTED` or `ConnectionAbortedError`, still counts as a failure. The [Issues](/platform/issues#what-issues-checks) page also does not count calls stopped on purpose as failures, but it keeps them in its **Model calls** total.
 
-A provider and model without enough history to have a usual rate, such as a model you just started using, opens when it has at least **Minimum calls** calls, at least 10 failures, and half or more of its calls fail.
+A provider, model, and operation without enough history to have a usual rate, such as a model you just started using, opens when it has at least **Minimum calls** calls, at least 10 failures, and half or more of its calls fail.
 
-**Investigate** opens the failed spans of the last 7 days for that provider, model, and operation in the project's traces page. A provider or model that was not recorded is left out of the filter.
+**Investigate** opens the failed spans of the last 7 days for that provider, model, and operation in the project's traces page. A provider or model that was not recorded is left out of the filter. The list can also have failed spans that are not among the alert's failures:
+
+- Failures of other error types, because the filter does not include the error type.
+- Failed calls that a person or your app stopped on purpose, such as those with an `AbortError` or `CancelledError` error type.
+- Unless the rule watches exactly one environment, failures from environments that the rule does not watch, such as `development`.
 
 ### Tool errors
 
@@ -239,7 +243,7 @@ The email names the tool and error type and reports failed calls and affected tr
 - When the tool has earlier calls but none failed with this error type, the error is new for the tool, which usually points to a recent deploy or a change in the tool's input, permissions, or a service it calls.
 - When the tool failed this way before, the email says how often and suggests checking whether a service the tool calls is degraded or rate limited.
 
-Reminders repeat the likely cause of the opening email. **Investigate** opens that tool's failed spans of the last 7 days in the project's traces page.
+Reminders repeat the likely cause of the opening email. **Investigate** opens that tool's failed spans of the last 7 days in the project's traces page. As for **Model errors**, the list can also have failed spans that are not among the alert's failures.
 
 ### Traffic stopped
 
@@ -320,9 +324,9 @@ Each check reports every rule as breached, healthy, or still needing more data.
 - **Opening.** An alert opens after two breached checks in a row, about 10 minutes. Some opens are immediate: a runaway trace over the cost limit, a rejected batch, and ingestion errors whose HTTP status means a retry would fail too (anything other than `429`, `502`, `503`, and `504`).
 - **Reminders.** While an alert stays open, recipients get a reminder every 6 hours. **Traffic stopped** sends none.
 - **Resolving.** An alert resolves after three healthy checks in a row, about 15 minutes. **Traffic stopped** resolves on its first healthy check. Recipients get a resolved email if they got the opening email.
-- **Quiet period.** For 30 minutes after an alert resolves, the same thing opening again still appears on the page, but its opening email is held. It goes out on the first check after the 30 minutes if the alert is still breached. An alert that resolves before then sends no email. The quiet period applies only to the thing that resolved: a different environment, model, or trace opening in that time is emailed as usual. Immediate opens are not held.
+- **Quiet period.** For 30 minutes after an alert resolves, the same thing opening again still appears on the page, but its opening email is held. It goes out on the first check after the 30 minutes if the alert is still breached. An alert that resolves before then sends no email. The quiet period applies only to the thing that resolved: a different environment, model, operation, tool, error type, or trace opening in that time is emailed as usual. Immediate opens are not held.
 
-A rule can have several alerts open at once, one for each thing it watches: each environment for a budget, each provider and model for model failures, each tool and error type for tool failures, each diagnostic code and API key environment for ingestion errors. An **Eval score drop** rule watches one evaluator in one environment, and a **Traffic stopped** rule watches the whole project, so each has at most one open alert.
+A rule can have several alerts open at once, one for each thing it watches: each environment for a budget, each provider, model, operation, and error type for model failures, each tool and error type for tool failures, each diagnostic code and API key environment for ingestion errors. An **Eval score drop** rule watches one evaluator in one environment, and a **Traffic stopped** rule watches the whole project, so each has at most one open alert.
 
 ### Needs more data
 

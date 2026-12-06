@@ -187,7 +187,7 @@ Custom patterns redact values that are specific to your application, such as cus
   </Step>
 </Steps>
 
-telemetry.dev replaces each match with `[REDACTED]`. Custom patterns run after the built-in patterns, on each string value in spans, events, links, resource and scope attributes, metadata, logs, errors, and metric attributes. They also run on dashboard fields, with the exceptions in [Dashboard fields](#dashboard-fields). They do not apply to attribute keys.
+telemetry.dev replaces each match with `[REDACTED]`. Custom patterns run after the built-in patterns, on each string value in spans, events, links, resource attributes, the instrumentation scope's name and version, metadata, logs, errors, and metric attributes. They also run on dashboard fields, with the exceptions in [Dashboard fields](#dashboard-fields). They do not apply to attribute keys.
 
 | Rule | Value |
 | --- | --- |
