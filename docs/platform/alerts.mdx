@@ -1,7 +1,7 @@
 ---
 title: Alerts
 description: Get an alert by email, Slack, Discord, or webhook when model cost, traces, model or tool failures, stopped traffic, eval scores, ingestion errors, or quota usage need attention.
-lastModified: 2026-11-19
+lastModified: 2026-12-06
 ---
 
 Alerts check your telemetry every 5 minutes and tell you when something needs attention: model cost heading over budget, a trace that might be an agent loop, a burst of failed model or tool calls, an app that stops sending traces, a drop in the pass rate of an evaluator, or ingestion that is failing or running out of quota.
@@ -217,6 +217,8 @@ With raising the limits on, an agent with at least 100 turns in the 24 hours bef
 
 Opens when calls to one provider and model fail with the same error type often enough: at least 10 failures, a failure rate above 5%, and at least 3 times the usual rate. When the last hour has fewer calls than **Minimum calls**, the rule uses the last 6 hours.
 
+The rule counts only model-call spans, not the agent and workflow spans around them, because some SDKs mark an agent span failed when a tool under it failed. It also leaves out calls that a person or your app stopped on purpose: a failed call whose error type contains `abort` or `cancel` in any letter case, such as `AbortError` or `CancelledError`, counts neither as a call nor as a failure. A failed call whose error type names an aborted connection, such as `ECONNABORTED` or `ConnectionAbortedError`, still counts as a failure. The [Issues](/platform/issues#what-issues-checks) page also does not count calls stopped on purpose as failures, but it keeps them in its **Model calls** total.
+
 A provider and model without enough history to have a usual rate, such as a model you just started using, opens when it has at least **Minimum calls** calls, at least 10 failures, and half or more of its calls fail.
 
 **Investigate** opens the failed spans of the last 7 days for that provider, model, and operation in the project's traces page. A provider or model that was not recorded is left out of the filter.
@@ -225,7 +227,7 @@ A provider and model without enough history to have a usual rate, such as a mode
 
 **Settings:** **Environments**, separated by commas, and **Minimum calls** (default 50). As for **Model errors**, an empty **Environments**, the default, watches every environment except `development`, `dev`, `local`, and `experiment`.
 
-Watches `execute_tool` spans, grouped by tool name and error type. It counts failed tool calls even when the model calls or the overall trace succeed. If a span has no tool name, the rule uses its span name.
+Watches `execute_tool` spans, grouped by tool name and error type. It counts failed tool calls even when the model calls or the overall trace succeed. If a span has no tool name, the rule uses its span name. As for **Model errors**, tool calls stopped on purpose are left out, and an error type that names an aborted connection is a failure.
 
 The rule needs at least **Minimum calls** calls to the tool. It opens when at least 10 fail with the same error type, the failure rate is above 5%, and that rate is at least 3 times its usual level. It uses the last completed hour, or the last 6 completed hours when the hour has too few calls. The comparison uses hourly samples from the preceding 30 days, excluding the hours being evaluated.
 
