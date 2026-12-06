@@ -1,7 +1,7 @@
 ---
 title: Python SDK
 description: Add spans, logs, metrics, and trace context to Python applications.
-lastModified: 2026-11-19
+lastModified: 2026-12-06
 seo:
   title: "Python SDK for LLM Tracing"
   description: "Install telemetry-dev to add OpenTelemetry traces, logs, metrics, and trace context to Python AI applications. The SDK sends data to telemetry.dev over OTLP."
@@ -360,8 +360,34 @@ with propagate_attributes(
 | `user_id` | `user.id` |
 | `session_id` | `gen_ai.conversation.id` |
 | `metadata` | `td.metadata.<key>` |
+| `sandbox` | `sandbox.*`; see [Name the sandbox](#name-the-sandbox) |
 
 Blocks can nest. The inner block's values replace outer values that have the same key. `propagate_attributes()` works before `init()`.
+
+### Name the sandbox
+
+When your agent runs commands in a sandbox, such as an E2B, Modal, or Docker sandbox, pass it as `sandbox`, a `SandboxRef`. Every span and log in the block then records which sandbox it ran in:
+
+```python
+from e2b import Sandbox
+from telemetry_dev import SandboxRef, propagate_attributes
+
+sandbox = Sandbox.create()
+
+with propagate_attributes(sandbox=SandboxRef(provider="e2b", id=sandbox.sandbox_id)):
+    run_agent(sandbox)
+```
+
+| `SandboxRef` field | Attribute |
+| --- | --- |
+| `provider` | `sandbox.provider`, such as `e2b`, `daytona`, `modal`, `vercel`, or `docker` |
+| `id` | `sandbox.id`, the provider's ID of the sandbox |
+| `session_id` | `sandbox.session.id`, one boot of the sandbox, for providers that tell boots apart |
+| `template_id` | `sandbox.template.id`, the image, template, or snapshot the sandbox started from |
+
+Every field is optional, and the SDK sends only the fields you pass. An inner `sandbox` replaces the outer one as a whole, so an outer `session_id` or `template_id` does not carry over. A span in the block that names another sandbox keeps its own provider and ID and drops the block's session and template IDs. The trace view shows these attributes in the span's **Sandbox** section.
+
+`SandboxRef` and the `sandbox` argument are in `telemetry-dev` 0.3.11 and later.
 
 ### One trace per session
 

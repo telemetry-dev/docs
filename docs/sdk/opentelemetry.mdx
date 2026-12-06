@@ -1,7 +1,7 @@
 ---
 title: OpenTelemetry
 description: Connect an existing OpenTelemetry setup to telemetry.dev with a span processor or a standard OTLP/HTTP exporter.
-lastModified: 2026-10-29
+lastModified: 2026-12-06
 seo:
   title: "LLM Tracing with OpenTelemetry and OTLP"
   description: "Send LLM traces from your own OpenTelemetry setup. Add the telemetry.dev span processor to a TypeScript or Python provider, or point an OTLP/HTTP exporter at our API."
@@ -142,8 +142,9 @@ await propagateAttributes(
 | `userId` | `user.id` |
 | `sessionId` | `gen_ai.conversation.id` |
 | `metadata` | `td.metadata.<key>` |
+| `sandbox` | `sandbox.provider`, `sandbox.id`, `sandbox.session.id`, and `sandbox.template.id` from its `provider`, `id`, `sessionId`, and `templateId` |
 
-Calls can nest. The inner call's values replace outer values that have the same key.
+Calls can nest. The inner call's values replace outer values that have the same key, and an inner `sandbox` replaces the outer one as a whole. `sandbox` is in `@telemetry-dev/otel` 0.2.5 and later; read [Name the sandbox](/sdk/typescript#name-the-sandbox).
 
 ### Put each session in one trace
 
@@ -263,7 +264,7 @@ The Python processor behaves like the TypeScript one:
 
 - Without an API key or an exporter, it does nothing.
 - It exports every span unless `span_filter` rejects it, and a `span_filter` that raises does not drop the span.
-- It adds the attributes from `telemetry_dev.propagate_attributes()` to every span started inside the block.
+- It adds the attributes from `telemetry_dev.propagate_attributes()` to every span started inside the block, including the `sandbox.*` attributes of a [`SandboxRef`](/sdk/python#name-the-sandbox) in `telemetry-dev` 0.3.11 and later.
 - It records the same histograms, and handles spans only.
 
 The Python package has no public equivalent of `withSessionParent()`. With your own provider, each root span starts its own trace, even when it has a session ID.

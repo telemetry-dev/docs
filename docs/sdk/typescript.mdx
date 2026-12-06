@@ -1,7 +1,7 @@
 ---
 title: TypeScript SDK
 description: Add spans, logs, metrics, and trace context to TypeScript applications.
-lastModified: 2026-11-19
+lastModified: 2026-12-06
 seo:
   title: "TypeScript SDK for LLM Tracing"
   description: "Install @telemetry-dev/sdk to add OpenTelemetry spans, logs, metrics, and trace context to TypeScript AI applications and send them to telemetry.dev over OTLP."
@@ -365,8 +365,36 @@ await propagateAttributes(
 | `userId` | `user.id` |
 | `sessionId` | `gen_ai.conversation.id` |
 | `metadata` | `td.metadata.<key>` |
+| `sandbox` | `sandbox.*`; see [Name the sandbox](#name-the-sandbox) |
 
 Calls can nest. The inner call's values replace outer values that have the same key. `propagateAttributes()` works before `init()`, so you can set it up in middleware that loads first.
+
+### Name the sandbox
+
+When your agent runs commands in a sandbox, such as an E2B, Modal, or Docker sandbox, pass it as `sandbox`. Every span and log in the callback then records which sandbox it ran in:
+
+```ts
+import { propagateAttributes } from "@telemetry-dev/sdk";
+import { Sandbox } from "e2b";
+
+const sandbox = await Sandbox.create();
+
+await propagateAttributes(
+  { sandbox: { provider: "e2b", id: sandbox.sandboxId } },
+  () => runAgent(sandbox),
+);
+```
+
+| `SandboxRef` field | Attribute |
+| --- | --- |
+| `provider` | `sandbox.provider`, such as `e2b`, `daytona`, `modal`, `vercel`, or `docker` |
+| `id` | `sandbox.id`, the provider's ID of the sandbox |
+| `sessionId` | `sandbox.session.id`, one boot of the sandbox, for providers that tell boots apart |
+| `templateId` | `sandbox.template.id`, the image, template, or snapshot the sandbox started from |
+
+Every field is optional, and the SDK sends only the fields you pass. An inner `sandbox` replaces the outer one as a whole, so an outer `sessionId` or `templateId` does not carry over. A span in the callback that names another sandbox keeps its own provider and ID and drops the scope's session and template IDs. For example, with `@telemetry-dev/openai` 0.2.11 or `@telemetry-dev/openai-agents` 0.1.3 and later, a model call that ran a hosted tool in an OpenAI container records that container, not the E2B sandbox. The trace view shows these attributes in the span's **Sandbox** section.
+
+`sandbox` and the `SandboxRef` type are in `@telemetry-dev/sdk` 0.2.10 and later.
 
 ### One trace per session
 
