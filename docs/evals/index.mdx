@@ -38,16 +38,30 @@ To add a key:
     Open **Settings**, then select **Model providers** under the project in the settings sidebar.
   </Step>
   <Step title="Add the key">
-    In the row of the provider, select **Add key**. For an OpenAI-compatible endpoint, select **Add endpoint** and enter its **Base URL**.
+    In the row of the provider, select **Add key**. For an OpenAI-compatible endpoint, select **Add endpoint** and enter its **Base URL**. Model calls go to `/chat/completions` under this URL.
+  </Step>
+  <Step title="Enter the API key">
+    Enter the **API key**. An OpenAI-compatible endpoint that needs no key can be added without one. The dialog checks the key and lists the models of the provider. If the check fails, the dialog shows why, with **Check again**. You can save only a key that works.
+  </Step>
+  <Step title="Select the models">
+    Under **Models in the model list**, select the models that the model menu shows. All models are selected by default. For an OpenAI-compatible endpoint, you can also enter **Custom model IDs**.
   </Step>
   <Step title="Save the key">
-    Enter the **API key**, then select **Add key** or **Add endpoint**.
+    Select **Add key** or **Add endpoint**.
   </Step>
 </Steps>
 
 The providers are OpenAI, Anthropic, Google, and one OpenAI-compatible endpoint. Only owners and admins can add, change, or remove a key. telemetry.dev stores the key encrypted and does not show it again; the list shows only its known prefix and last 4 characters, such as `sk-ant-…9f3c`, or the address of the OpenAI-compatible endpoint. Its servers decrypt the key when they call the model.
 
 Your app keeps its own provider keys. telemetry.dev uses the keys on this page for test runs of prompts, **Suggest changes** in the prompt editor, experiments, and LLM judges. Two kinds of model call run on our AI provider instead, at no cost to you and without these keys: an LLM judge on a model marked **telemetry.dev** in the model menu, and the [Issue checks](/platform/privacy#issue-checks), which run by default.
+
+### Custom model IDs
+
+An OpenAI-compatible endpoint can serve models that its `/models` list leaves out, and some endpoints have no `/models` list at all. Enter these models in **Custom model IDs**, separated by commas, such as `qwen3:32b, my-lora`. The model menu shows them with the models that you selected from the list.
+
+If the endpoint has no `/models` list, the dialog says "The endpoint works. Enter model IDs below." Enter at least one custom model ID to save the endpoint.
+
+telemetry.dev does not check a custom model ID when you save it. If the endpoint does not serve the model, the call fails when a test run, **Suggest changes**, an experiment, or an LLM judge uses it. When you edit the endpoint, **Custom model IDs** shows the saved models that the endpoint does not list. To remove a model from the model menu, remove its ID from the field, then select **Save**.
 
 ## The experiment environment
 

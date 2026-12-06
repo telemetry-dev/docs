@@ -1,7 +1,7 @@
 ---
 title: Datasets
 description: Make a dataset of test items from traces, sessions, CSV files, or by hand, and keep each change as a version that experiments can use.
-lastModified: 2026-10-30
+lastModified: 2026-12-06
 ---
 
 A dataset is a list of test items for [experiments](/evals/experiments). Each change to the items makes a new version of the dataset. An experiment keeps the version that it ran on, so you can compare old results after the dataset changes.
@@ -91,6 +91,10 @@ You can copy traces and sessions into a dataset from these places:
 For traces, select the **Dataset** in the dialog. Under **Expected output**, select **Leave it empty** or **Use the trace output**. Then add optional **Tags** and a **Split**, and select **Add item** (**Add N items** for more than one trace). You can add at most 100 traces at a time.
 
 For a session, select the **Dataset**, then **Add item**. The last reply of the session is always the expected output.
+
+To add to a new dataset, select **New dataset** at the end of the **Dataset** menu, then enter a **Name**. The name follows the same rules as in [Make a dataset](#make-a-dataset). In a project with no datasets, the dialog starts on **New dataset**. telemetry.dev makes the dataset, with no description, when you add the items. If the add then fails, the new dataset stays, and the dialog selects it, so a retry does not make a second dataset. If no item is added, for example because telemetry.dev skipped each trace, the new dataset stays empty.
+
+When the items are added, select **Open** in the toast to open the dataset.
 
 telemetry.dev makes the item from the trace in this order:
 
