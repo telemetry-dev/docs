@@ -1,10 +1,10 @@
 ---
 title: Plans and billing
-description: Compare plan limits, track ingestion units, and change or manage a subscription.
-lastModified: 2026-10-26
+description: Compare plan limits, track ingestion units and Evals text, and change or manage a subscription.
+lastModified: 2026-12-06
 ---
 
-Each workspace has one plan. The plan sets how many projects and seats the workspace can have, how long projects can keep telemetry, and how many ingestion units it includes each month.
+Each workspace has one plan. The plan sets how many projects and seats the workspace can have, how long projects can keep telemetry, how many ingestion units it includes each month, and how much Evals text it can write each month.
 
 ## Compare plans
 
@@ -14,33 +14,58 @@ Each workspace has one plan. The plan sets how many projects and seats the works
 | Pro | $25 per month | 500,000 | 30 days | 5 | 5 |
 | Team | $50 per month | 2,000,000 | 90 days | Unlimited | Unlimited |
 
+Each plan also caps the Evals text a workspace writes each month: 100 MiB on Free, 5 GiB on Pro, and 20 GiB on Team. Read [Evals text cap](#evals-text-cap).
+
 For current purchase terms, read [telemetry.dev/pricing](https://telemetry.dev/pricing).
 
 ## How ingestion units are counted
 
-One ingestion unit is one span, one log record, or one metric data point. A trace with 12 spans uses 12 units.
+One ingestion unit is one span, one log record, one metric data point, or one Evals write. A trace with 12 spans uses 12 units.
+
+Evals writes are the experiments, runs, and scores that your code sends through the [Evals API](/reference/evals-api), including with `runExperiment` and `score` in the SDKs:
+
+- Starting an experiment uses 1 unit.
+- Each item run uses 1 unit, plus 1 more for each full 64 KiB of its output, counted in UTF-8 bytes. A run with 70 KiB of output uses 2 units.
+- Each score uses 1 unit, whether you send it with an item run or on its own.
+
+A run that the experiment already has, sent again, uses no units. Reading a dataset, completing an experiment, and reading its result use no units. The scores of your evaluators use no units. An experiment of a prompt version is not an Evals write, but the trace of each of its runs counts as spans, as other traces do. The text of both counts toward the [Evals text cap](#evals-text-cap).
 
 The monthly allowance belongs to the workspace and covers all of its projects. Usage resets at the start of each calendar month in UTC.
 
 ### What happens at the Free limit
 
-The Free plan stops accepting telemetry at 120% of its allowance: 36,000 units in a month. A request that would take the month's total past 36,000 is rejected as a whole. The ingest service returns `429 quota_exceeded` with a `Retry-After` header that gives the seconds until the next month starts in UTC.
+The Free plan stops accepting telemetry and Evals writes at 120% of its allowance: 36,000 units in a month. A request that would take the month's total past 36,000 is rejected as a whole. The ingest service returns `429 quota_exceeded` with a `Retry-After` header that gives the seconds until the next month starts in UTC.
 
-Paid Pro and Team subscriptions count usage but do not reject telemetry above the monthly allowance. A Pro or Team plan from a gift works differently; read [Use a gift plan](#use-a-gift-plan).
+Paid Pro and Team subscriptions count usage but do not reject telemetry or Evals writes above the monthly allowance. They still reject Evals requests at the [Evals text cap](#evals-text-cap). A Pro or Team plan from a gift works differently; read [Use a gift plan](#use-a-gift-plan).
 
 To get a warning before the limit, turn on the [**Quota running out** alert](https://telemetry.dev/docs/platform/alerts#quota-running-out) in the **Alerts** section of the workspace's **Usage** settings.
+
+## Evals text cap
+
+The cap on Evals text is 100 MiB a month on Free, 5 GiB on Pro, and 20 GiB on Team. It applies on every plan, paid plans included, and resets with the ingestion units at the start of each calendar month in UTC.
+
+Evals text is:
+
+- The `output` and `error` of each item run, and the `reason` of each score sent with a run
+- The `comment` of a score sent to `POST /v1/scores`
+- The outputs, errors, and reasons that your evaluators and prompt version experiments write
+
+The cap counts bytes: outputs as you send them, and errors, reasons, and comments as telemetry.dev keeps them after the project's redaction.
+
+An Evals request that would take the month past the cap is rejected as a whole. The ingest service returns `429 quota_exceeded` with a `Retry-After` header that gives the seconds until the next month starts in UTC. Past the cap, evaluators and prompt version experiments still save their scores and results, but without their text.
 
 ## Check usage
 
 Open the workspace switcher, select **Workspace settings**, and then select **Usage** in the settings sidebar. It shows:
 
 - **Ingestion units** used this month and the plan allowance
-- Spans, logs, and metric points this period
+- **Evals text** used this month and the plan cap
+- Spans, logs, metric points, and Evals writes this period
 - **Projects** used and the plan limit
 - **Seats** used and the plan limit, counting members and unexpired pending invitations
 - The date the usage resets
 
-For one project, select **Settings** in the project sidebar, then **Usage** under the project in the settings sidebar. It shows the project's ingestion units this month against the workspace's allowance, and the traces, spans, logs, and metric points that the project currently stores.
+For one project, select **Settings** in the project sidebar, then **Usage** under the project in the settings sidebar. It shows the project's ingestion units this month against the workspace's allowance, its spans, logs, metric points, and Evals writes this month, and the traces, spans, logs, and metric points that the project currently stores.
 
 ## Change your plan
 
@@ -77,8 +102,8 @@ A gift link gives a workspace the Pro or Team plan for a set time, without a car
 
 During the gift, the **Billing** page shows the gifted plan, its end date, and how much of the gift's ingestion budget is used.
 
-- The gift has a lifetime ingestion budget, shared by the whole workspace. It does not reset each month.
-- If the workspace does not pay for a plan, ingestion stops when the budget runs out or when the month's usage would pass the gifted plan's monthly allowance. The ingest service returns `429 quota_exceeded`. The gift itself continues until its end date.
+- The gift has a lifetime ingestion budget, shared by the whole workspace. Evals writes use it too. It does not reset each month.
+- If the workspace does not pay for a plan, ingestion and Evals writes stop when the budget runs out or when the month's usage would pass the gifted plan's monthly allowance. The ingest service returns `429 quota_exceeded`. The gift itself continues until its end date.
 - If the workspace also pays for a plan, ingestion continues without using the gift budget.
 
 When the gift ends, the workspace returns to the Free plan, unless it has a subscription. To keep the plan, subscribe before the end date.
