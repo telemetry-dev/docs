@@ -1,9 +1,9 @@
 ---
 title: Projects
-description: Create a project, connect an application to it, and rename or delete it.
-lastModified: 2026-10-31
+description: Create a project, connect an application to it, and rename, transfer, or delete it.
+lastModified: 2026-12-06
 seo:
-  description: "Use projects to keep telemetry, API keys, environments, and privacy settings separate. Create, set up, rename, or delete a project in telemetry.dev."
+  description: "Use projects to keep telemetry, API keys, environments, and privacy settings separate. Create, set up, rename, transfer, or delete a project in telemetry.dev."
 ---
 
 A project holds the telemetry for one application, with its own API keys, privacy settings, and retention. Projects belong to a workspace, which holds members, billing, and usage. Use [environments](/platform/environments) inside one project to separate production from staging.
@@ -55,9 +55,21 @@ Select **Setup** in the project sidebar. The page is a checklist titled **Send y
 1. **Choose what to trace.** Select your integration. You can search by name or filter by language. Integrations are grouped as **Model providers**, **Frameworks**, **Coding agents**, and **SDKs and OpenTelemetry**.
 2. **Create an API key.** Select **Create API key**, or use a key you already have. Creating a key needs the owner or admin role. The new key goes into the code blocks of the next steps. You see it only once.
 3. Follow the integration's own steps, such as installing a package and wrapping your client.
-4. The last step waits for data. When the first trace arrives, the page shows it with **Open trace**.
+4. The last step waits for data. When the first trace arrives, the page shows its name, its service and environment, such as `trip-planner in production`, and **Open trace**. If the environment is `development`, `dev`, or `local`, the page also says that Issues and failure alerts leave those runs out; [Model errors](/platform/alerts#model-errors) and [Tool errors](/platform/alerts#tool-errors) do so while their **Environments** setting is empty.
 
 Where a code block sets `OTEL_SERVICE_NAME`, it uses the project name in lowercase with dashes. For the full instructions of each integration, read its guide under [Integrations](/integrations).
+
+If the project already has traces when you open **Setup**, the last step says **This project already has traces** and when the last one arrived, and waits for a new one. A new trace shows under **The newest trace since this page opened**. Another app that sends to the project can send it, so check its service and environment before you treat it as yours.
+
+### When the first trace doesn't arrive
+
+After you choose an integration, the last step of the **Setup** page shows what it can see that keeps data out of the project:
+
+- **This project doesn't accept telemetry**: **Accept telemetry** is off. An owner or admin can turn it on with **Open settings**. Read [Stop accepting telemetry](#stop-accepting-telemetry).
+- A callout such as **telemetry.dev refused 3 recent requests**: ingestion refused requests for the project in the last hour. The callout shows the reason for the newest one and when it came. For a key limited to another environment, it names the key's environment and the environment it got. For a key without **Send telemetry** access, it says to create a key in the API key step. For a workspace over its quota, it has **Open billing**. The count covers the recent refusals that telemetry.dev kept, so it can be lower than the number of requests your app sent. The callout goes away when the first trace arrives. On a project that already had traces, it counts only refusals since the newest trace the page saw, and stays after a new trace arrives. Read [OTLP error responses](/reference/otlp#error-responses) for each reason.
+- **Traces may arrive without inputs or outputs**: ingestion may reject one of the project's saved redaction patterns, which turns capture off for the project. **Open Privacy** opens the project's privacy settings. Read [When a saved pattern cannot be used](/platform/privacy#when-a-saved-pattern-cannot-be-used).
+
+The page cannot see three problems with the key. Without a key, the SDK sends nothing. A key that telemetry.dev does not accept is refused before the request reaches a project, and the SDK prints the `401` in your program's output. A key of another project sends to that project. Read [If the trace doesn't appear](/quickstart#if-the-trace-doesnt-appear).
 
 ## Rename or delete a project
 
@@ -66,6 +78,30 @@ A workspace owner or admin can rename or delete a project.
 Select **Settings** in the project sidebar to open the project's **General** settings. Change **Project name** and select **Save**, or select **Delete project** under **Danger zone** and confirm.
 
 Deleting a project removes the project and its API keys, so the keys stop working at once. It also deletes the project's stored telemetry. You cannot undo it.
+
+## Transfer a project to another workspace
+
+Only an owner of the workspace can transfer a project, and only to a workspace where they are an owner or admin.
+
+<Steps>
+  <Step title="Open the project's settings">
+    Select **Settings** in the project sidebar. Under **Danger zone**, select **Transfer project**.
+  </Step>
+  <Step title="Choose the workspace">
+    **Workspace** lists the workspaces where you are an owner or admin. A workspace whose plan has no room for another project shows **(no room)** and cannot be chosen.
+  </Step>
+  <Step title="Transfer it">
+    Select **Transfer project**. telemetry.dev switches to that workspace and opens its project list.
+  </Step>
+</Steps>
+
+The project keeps its telemetry, API keys, settings, and alerts. Its keys keep working and send to the project in its new workspace. Members of the workspace it left lose access to it, and any [support access](/platform/privacy#share-telemetry-with-support) to the project ends.
+
+The transfer is refused when the project keeps telemetry longer than the new workspace's plan allows; [shorten its retention](/platform/privacy#set-retention) first. It is also refused when the new workspace has no room for the project's [alert rules](/platform/alerts#limits).
+
+The project's **Quota running out** and **Data mix shift** rules take the settings of the workspace it joins: on or off, and their limits, as that workspace's **Usage** settings show them. When that page shows them as **Not set**, the rules keep their own. A **Data mix shift** rule that the transfer turns off resolves its open alerts without a notification. If the project was the last one in the workspace it left, that workspace keeps its settings for its next project.
+
+A quota alert is about one workspace's quota, so an open quota alert of the workspace the project left stays there. It moves to the project in that workspace with the oldest quota rule that is on, or, if no quota rule there is on, to a project whose quota rule is off, and sends no new notification. If no other project in that workspace has a quota rule, the alert resolves without a notification. If the moved project's quota rule is off after the transfer, this happens right away; otherwise it happens when that rule next checks the quota. Read [Quota running out](/platform/alerts#quota-running-out).
 
 ## Stop accepting telemetry
 
