@@ -28,7 +28,7 @@ Evals writes are the experiments, runs, and scores that your code sends through 
 - Each item run uses 1 unit, plus 1 more for each full 64 KiB of its output, counted in UTF-8 bytes. A run with 70 KiB of output uses 2 units.
 - Each score uses 1 unit, whether you send it with an item run or on its own.
 
-A run that the experiment already has, sent again, uses no units. Reading a dataset, completing an experiment, and reading its result use no units. The scores of your evaluators and the experiments of a prompt version use no units, but their text counts toward the [Evals text cap](#evals-text-cap).
+A run that the experiment already has, sent again, uses no units. Reading a dataset, completing an experiment, and reading its result use no units. The scores of your evaluators use no units. An experiment of a prompt version is not an Evals write, but the trace of each of its runs counts as spans, as other traces do. The text of both counts toward the [Evals text cap](#evals-text-cap).
 
 The monthly allowance belongs to the workspace and covers all of its projects. Usage resets at the start of each calendar month in UTC.
 

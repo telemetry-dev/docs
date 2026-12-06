@@ -2,7 +2,7 @@
 title: Evals
 description: Test prompts and models on datasets, score live traces with LLM judges, code checks, and rules, and review replies with your team.
 sidebar: { label: "Overview" }
-lastModified: 2026-11-19
+lastModified: 2026-12-06
 ---
 
 Evals measures the quality of the replies of your AI application. You keep test items in datasets and run a prompt version or your code on each item. Then you compare the scores with the scores of an earlier run. The same evaluators can also score the traces of your users when they arrive.
@@ -53,7 +53,7 @@ Your app keeps its own provider keys. telemetry.dev uses the keys on this page f
 
 A prompt experiment records each item run as a trace in the `experiment` environment. The SDKs record the runs of your code in the environment of the client, so call `init` with `environment: "experiment"` before the run. The **Overview**, **Traces**, and **Sessions** pages leave out this environment by default. To see the traces of experiment runs, select `experiment` in the **Environment** filter of **Traces** or **Sessions**. Live evaluators and review queue rules also leave out `experiment`, unless you select it in their filters.
 
-The traces of experiment runs count as ingestion units, as other traces do.
+The traces of experiment runs count as ingestion units, as other traces do. An experiment of your code also uses units for the experiment, each item run, and each score that it sends, and its outputs, errors, and reasons count toward the monthly Evals text cap of the plan. Read [How ingestion units are counted](/platform/billing#how-ingestion-units-are-counted).
 
 ## Who can do what
 
