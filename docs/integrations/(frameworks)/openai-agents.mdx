@@ -1,7 +1,7 @@
 ---
 title: OpenAI Agents SDK
 description: Trace TypeScript OpenAI Agents SDK runs, model calls, tool calls, and sandbox commands with their exit codes.
-lastModified: 2026-11-20
+lastModified: 2026-12-06
 seo:
   title: "OpenAI Agents SDK Tracing and Observability"
   description: "Send TypeScript OpenAI Agents SDK traces to telemetry.dev: agents, turns, model calls with token usage and cost, tool calls, and sandbox commands with exit codes."
@@ -84,14 +84,34 @@ The root span ends when the Agents SDK trace ends. A run that throws before the 
 
 ## Trace sandbox agents
 
-Sandbox runs need no extra setup. Each `sandbox.*` span of the Agents SDK, such as `sandbox.create_session` and `sandbox.exec`, arrives with:
+Sandbox runs need no extra setup. Each `sandbox.*` span of the Agents SDK, such as `sandbox.create_session` and `sandbox.exec`, keeps its name and gets `sandbox.operation`. Once an agent's sandbox session is created or resumed, that span and every later span of the agent, including its tool calls, get `sandbox.provider`, so each tool call shows where it ran:
 
 | Attribute | Value |
 | --- | --- |
-| `sandbox.operation` | The operation, such as `create_session` or `exec` |
-| `sandbox.backend` | The sandbox backend, such as `e2b` or `modal`, on the spans that create or resume a session |
+| `sandbox.operation` | The operation, such as `create_session` or `exec`, on `sandbox.*` spans |
+| `sandbox.provider` | The Agents SDK sandbox backend, such as `e2b` or `modal` |
+| `sandbox.id` | The provider's ID of the sandbox, with `instrumentSandboxClient()` |
+
+To also send the sandbox's ID, wrap the sandbox client, such as the E2B client of `@openai/agents-extensions`, which also needs the `e2b` package:
+
+```ts agent.ts
+import { instrumentSandboxClient } from "@telemetry-dev/openai-agents";
+import { E2BSandboxClient } from "@openai/agents-extensions/sandbox/e2b";
+
+const client = instrumentSandboxClient(new E2BSandboxClient());
+```
+
+Use the wrapped client where you used the original, such as `run(agent, input, { sandbox: { client } })`. The ID is the session's `sandboxId`, `containerId` for Docker, or `sandboxName` for Blaxel; Unix-local sandboxes have none. Modal and Vercel set the ID once the session has started, so their `sandbox.create_session` span has no ID. The processor keeps the ID out of the Agents SDK's span data, so other trace processors, such as OpenAI's exporter, do not receive it.
+
+A session that you create yourself and pass as `sandbox: { session }` opens no create or resume span, so its spans get `sandbox.operation` but no `sandbox.provider` or `sandbox.id`.
+
+A model call whose response ran a hosted tool in an OpenAI container, such as Code Interpreter, gets `sandbox.provider` `openai` and the container ID as `sandbox.id` instead of the agent's sandbox.
 
 The `exec_command` and `write_stdin` tool spans get `process.exit.code` once the command has exited. A command that exits with a non-zero code is not marked as an error, because many commands, such as `grep`, exit non-zero without failing.
+
+Select a span that has `sandbox.provider` or `sandbox.id` in a trace to see its **Sandbox** section. Read [Read a span](/platform/traces#read-a-span).
+
+`sandbox.provider`, `sandbox.id`, and `instrumentSandboxClient()` are in `@telemetry-dev/openai-agents` 0.1.3 and later. Earlier versions sent the backend as `sandbox.backend`, and only on the spans that create or resume a session.
 
 ## Control captured content
 
@@ -112,9 +132,9 @@ These count as content:
 - Tool arguments and results
 - The command and working directory of `sandbox.exec`, in `process.command_line` and `process.working_directory`
 
-With capture off, telemetry.dev still receives span names and timing, model names, response IDs, token usage, turn numbers, agent, tool, handoff, and guardrail names, each agent's tools, handoffs, and output type, whether a guardrail triggered, the MCP server of a tool call and the number of tools an MCP server listed, exit codes, sandbox backends, error types, the session ID (such as the run's `groupId`, a `propagateAttributes()` session, or the process session), the user ID and metadata of `propagateAttributes()`, the Agents SDK trace ID, and the string, number, and boolean values of trace metadata and of the data of custom spans. Trace metadata, custom span data, and `propagateAttributes()` metadata do not go through `mask`.
+With capture off, telemetry.dev still receives span names and timing, model names, response IDs, token usage, turn numbers, agent, tool, handoff, and guardrail names, each agent's tools, handoffs, and output type, whether a guardrail triggered, the MCP server of a tool call and the number of tools an MCP server listed, exit codes, sandbox providers and IDs, error types, the session ID (such as the run's `groupId`, a `propagateAttributes()` session, or the process session), the user ID and metadata of `propagateAttributes()`, the Agents SDK trace ID, and the string, number, and boolean values of trace metadata and of the data of custom spans. Trace metadata, custom span data, and `propagateAttributes()` metadata do not go through `mask`.
 
-Keep the Agents SDK's `traceIncludeSensitiveData` on, which is its default. With it off, the SDK leaves token usage and tool output off its spans, and the Responses API model leaves off the model name too, so telemetry.dev cannot price model calls or read exit codes. Turn content off with `captureInput` and `captureOutput` instead.
+Keep the Agents SDK's `traceIncludeSensitiveData` on, which is its default. With it off, the SDK leaves token usage and tool output off its spans, and the Responses API model leaves off the model name too, so telemetry.dev cannot price model calls, read exit codes, or record the OpenAI container of a hosted tool. Turn content off with `captureInput` and `captureOutput` instead.
 
 ## Don't also instrument the OpenAI client
 

@@ -1,7 +1,7 @@
 ---
 title: Traces, sessions, and logs
 description: Find a request, inspect its spans, follow a conversation, and read related logs.
-lastModified: 2026-10-31
+lastModified: 2026-12-06
 ---
 
 A trace is one request through your application. Each step inside it, such as a model call, a tool call, or an agent step, is a span. Use the trace explorer to find failed or slow requests and to see what each model call received and returned.
@@ -90,6 +90,7 @@ Select a span to open its panel. The panel header shows the span's type and name
 - **Scores**: the scores of the trace and the span, with the source and the reason of each. The root span always shows this section, with **Add score**. Read [Read scores on a trace](/evals/scores#read-scores-on-a-trace).
 - A section for the kind of span, such as **Model call** with the **Requested model**, **Response model**, **Provider**, **Finish reason**, and **Response ID**, or **Tool call**, **Agent**, or **MCP**.
 - **Input** and **Output**: the prompt and the reply. In **Output**, a model's reasoning, such as Anthropic thinking or Gemini thoughts, appears as **Reasoning** above the reply when it was captured. A tool call shows **Arguments** and **Result** instead. Where a section offers them, select **Pretty** for a formatted view or **JSON** for the stored value.
+- **Sandbox**: the sandbox the span ran in, with its **Provider**, **Sandbox ID**, and **Session ID**, and its **Template**, **Operation**, and command **Exit code** when the span has them. A long ID is cut in the middle, with a button to copy it in full. Read [Sandboxes](/reference/span-attributes#sandboxes) for the attributes and how to send them.
 - **Events**: the span events, with the level and the attributes of each.
 - **Attributes**: the span attributes.
 

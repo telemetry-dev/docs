@@ -1,7 +1,7 @@
 ---
 title: OTLP ingest API
 description: Send OTLP/HTTP traces, logs, and metrics to telemetry.dev.
-lastModified: 2026-10-31
+lastModified: 2026-12-06
 seo:
   title: "OTLP/HTTP Ingest API (Protobuf and JSON)"
   description: "Send OpenTelemetry traces, logs, and metrics to telemetry.dev over OTLP/HTTP with protobuf or JSON. This page gives endpoints, authentication, limits, and error responses."
@@ -113,7 +113,9 @@ The ingest API reads the environment of each resource block from these resource 
 2. `deployment.environment`
 3. If neither is set: the key's environment for a scoped key, or `default` for an unscoped key.
 
-The comparison ignores surrounding whitespace and letter case. If any resource block names a different environment from a scoped key, the server rejects the whole request with HTTP `403`. A scoped key also gets `403` when the batch adds to a trace that is already stored under a different environment.
+The comparison ignores surrounding whitespace and letter case. If any resource block names a different environment from a scoped key, the server rejects the whole request with HTTP `403`. A scoped key also gets `403` when the batch adds to a trace that is already stored under a different environment. A scoped key with **Run experiments** access can also send the `experiment` environment, where the SDKs record experiment runs.
+
+The `403` message names the key's environment and, for a resource block, the environment the request sent. It does not name the environment of an already stored trace. See [Error responses](#error-responses).
 
 ## Request headers
 
@@ -197,7 +199,7 @@ telemetry.dev also records each rejection of an authenticated request on the pro
 | `400` | `invalid_payload` | Describes the problem | A bad or missing timestamp, a duplicate or `snake_case` JSON key, a non-integer enum, nesting that is too deep, or a trace token total above 2<sup>53</sup> − 1. | No |
 | `400` | `empty_payload` | `OTLP request body is empty`, or `Request contains no spans`, `no log records`, or `no metric data points` | The body is empty or contains no items. | No |
 | `401` | `invalid_api_key` | `Authorization must be Bearer td_live_xxx` or `API key was not accepted` | The key is missing, malformed, unknown, or revoked. | No |
-| `403` | `environment_mismatch` | `API key is scoped to another environment` | A resource environment, or the stored trace's environment, differs from the key's environment. | No |
+| `403` | `environment_mismatch` | Names the key's environment: `API key is scoped to environment "staging", but the request sent "production"`, `API key is scoped to environment "staging" and needs Run experiments to send "experiment"`, or `API key is scoped to environment "staging", but this trace is stored in another environment` | A resource environment, or the stored trace's environment, differs from the key's environment. Sending `experiment` needs **Run experiments** access. | No |
 | `403` | `insufficient_scope` | `This API key cannot send telemetry. Create a key with Send telemetry access.` | The **Access** of the key does not have **Send telemetry**. Read [Select the access of a key](/platform/api-keys#select-the-access-of-a-key). | No |
 | `403` | `project_not_accepting_telemetry` | `This project does not accept telemetry. Turn on Accept telemetry in its settings.` | **Accept telemetry** is off in the project's settings. This rejection is not recorded on the project. | No |
 | `409` | `telemetry_deleted` | `Telemetry was deleted` | The project's telemetry, or a trace in the batch, was deleted. | No |

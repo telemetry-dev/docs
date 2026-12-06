@@ -1,7 +1,7 @@
 ---
 title: OpenAI
 description: Trace OpenAI chat, Responses API, embedding, media, batch, and stream calls from TypeScript or Python.
-lastModified: 2026-11-14
+lastModified: 2026-12-06
 seo:
   title: "OpenAI API Tracing and Token Usage"
   description: "Trace OpenAI chat completions, Responses API, embedding, and stream calls from TypeScript or Python, with token usage, errors, and time to first chunk."
@@ -19,6 +19,7 @@ To trace runs of the TypeScript OpenAI Agents SDK, see [OpenAI Agents SDK](/inte
 - Tool-call arguments rebuilt from chat stream deltas
 - Image, speech, transcription, translation, and batch calls
 - Realtime WebSocket responses, in TypeScript only
+- The hosted container that ran a Responses API call's Code Interpreter or other hosted tool, as `sandbox.provider` `openai` and `sandbox.id`, from versions 0.2.11 (TypeScript) and 0.2.9 (Python). The trace view shows it in the span's **Sandbox** section; read [Sandboxes](/reference/span-attributes#sandboxes).
 
 The integration never records embedding vectors or image, audio, and video bytes, including binary fields nested in Responses API input and output.
 
@@ -270,7 +271,7 @@ The span's `gen_ai.provider.name` comes from the client:
 
 ## Captured content
 
-Prompts and responses follow the core SDK's `captureInput`, `captureOutput`, and `mask` settings (`capture_input`, `capture_output`, and `mask` in Python). With output capture off, response IDs, models, finish reasons, usage, timing, and errors are still recorded. From versions 0.2.10 (TypeScript) and 0.2.8 (Python), the integration records the tools offered to the model in `gen_ai.tool.definitions`, which the trace view lists as **Tools offered**: each tool's type and name whatever the settings, and its description and input schema only with input capture on, after `mask`.
+Prompts and responses follow the core SDK's `captureInput`, `captureOutput`, and `mask` settings (`capture_input`, `capture_output`, and `mask` in Python). With output capture off, response IDs, models, finish reasons, usage, timing, errors, and the hosted container's provider and ID are still recorded. From versions 0.2.10 (TypeScript) and 0.2.8 (Python), the integration records the tools offered to the model in `gen_ai.tool.definitions`, which the trace view lists as **Tools offered**: each tool's type and name whatever the settings, and its description and input schema only with input capture on, after `mask`.
 
 The capture settings don't cover stop sequences, metadata and attributes you pass yourself, or exception messages and stack traces. Redact those separately if they can hold sensitive data. See [privacy](/platform/privacy) for server-side redaction.
 

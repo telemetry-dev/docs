@@ -1,7 +1,7 @@
 ---
 title: Span attributes
 description: Send recognized OpenTelemetry attributes for models, tools, agents, users, and content.
-lastModified: 2026-10-27
+lastModified: 2026-12-06
 seo:
   title: "GenAI Span Attributes for LLM Tracing"
   description: "Send OpenTelemetry gen_ai span attributes for models, tools, agents, users, and content. The ingest API reads them into search fields, token totals, and cost."
@@ -206,6 +206,24 @@ An `exception` or `gen_ai.client.operation.exception` span event adds `exception
 | `gen_ai.agent.id` | Attribute only |
 
 "Attribute only" means the value is kept in the span's stored attributes but has no field of its own.
+
+## Sandboxes
+
+These attributes say which sandbox a span ran in. The ingest API keeps them as attributes only, and the trace view shows them in the span's **Sandbox** section; read [Read a span](/platform/traces#read-a-span).
+
+| Attribute | Value | Sandbox section |
+| --- | --- | --- |
+| `sandbox.provider` | Who runs the sandbox, such as `e2b`, `modal`, or `docker` | **Provider** |
+| `sandbox.id` | The provider's ID of the sandbox | **Sandbox ID** |
+| `sandbox.session.id` | One boot of the sandbox, for providers that tell boots apart | **Session ID** |
+| `sandbox.template.id` | The image, template, or snapshot the sandbox started from | **Template** |
+| `sandbox.operation` | The sandbox operation of an OpenAI Agents SDK `sandbox.*` span, such as `exec` | **Operation** |
+| `process.exit.code` | The exit code of a command | **Exit code** |
+| `sandbox.backend` | Read as `sandbox.provider` when that is missing; sent by `@telemetry-dev/openai-agents` before 0.1.3 | **Provider** |
+
+A span shows the section when it has a provider or a sandbox ID. The first-party SDKs send `sandbox.provider`, `sandbox.id`, `sandbox.session.id`, and `sandbox.template.id` on every span and log in a `propagateAttributes({ sandbox })` scope, in `@telemetry-dev/sdk` 0.2.10, `@telemetry-dev/otel` 0.2.5, and `telemetry-dev` 0.3.11 and later; read [Name the sandbox](/sdk/typescript#name-the-sandbox). The [OpenAI Agents SDK integration](/integrations/openai-agents#trace-sandbox-agents) sets `sandbox.provider` and, with `instrumentSandboxClient()`, `sandbox.id` on the spans of sandbox agents in 0.1.3 and later, and the [OpenAI](/integrations/openai) and [Anthropic](/integrations/anthropic) integrations set `sandbox.provider` and `sandbox.id` on a model call that ran a hosted tool in the provider's container, from versions 0.2.11 (TypeScript) and 0.2.9 (Python).
+
+The command line and working directory of a sandbox command, in `process.command_line`, `process.command_args`, and `process.working_directory`, are content: the ingest API removes them when prompt capture is off. `process.exit.code` stays.
 
 ## User, session, and metadata
 
