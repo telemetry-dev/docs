@@ -1,7 +1,7 @@
 ---
 title: Evals API
 description: Read dataset items, run experiments of your code, and send scores over HTTP, with request fields, limits, and error codes.
-lastModified: 2026-12-02
+lastModified: 2026-12-06
 ---
 
 The Evals API lets your code read the items of a dataset, send the outputs of an experiment, and send scores over HTTP. The TypeScript and Python SDKs use this API in `runExperiment` and `score`. Read [Experiments](/evals/experiments) and [Scores](/evals/scores) first.
@@ -185,8 +185,11 @@ An error has a JSON body with a code and a message:
 | `422` | `evaluator_not_supported` | The evaluator is not an LLM judge, a code check, or a rule. Experiments run only these types. |
 | `422` | `item_not_found` | The dataset version has no item with that `itemId`. |
 | `429` | `rate_limited` | Too many requests for the project, or too many failed authentications. Wait for `Retry-After`. |
+| `429` | `quota_exceeded` | The request would take the workspace past a limit of its plan: the monthly ingestion units of Free, the budget or monthly allowance of a gift that the workspace does not pay for, or the monthly Evals text cap of any plan. The request stores no experiment, run, or score. `Retry-After` gives the seconds until the next month starts in UTC; a gift budget that ran out has no `Retry-After`. This applies to `POST /v1/experiments`, `POST /v1/experiments/{id}/items`, and `POST /v1/scores`. |
 | `500` | `internal_error` | The server could not answer. |
 | `500` | `privacy_configuration_invalid` | telemetry.dev cannot read the privacy settings of the project. |
 | `503` | `evals_unavailable` | Evals is not available at this time. Send the request again later. |
 
 The Evals routes have their own limit of 6,000 requests for each project in a minute. This limit is separate from the limit of the OTLP routes. Read [Rate limits and quotas](/reference/otlp#rate-limits-and-quotas).
+
+An experiment, an item run, and a score each use ingestion units, and the outputs, errors, reasons, and comments that you send count toward the monthly Evals text cap of the plan. Read [How ingestion units are counted](/platform/billing#how-ingestion-units-are-counted) and [Evals text cap](/platform/billing#evals-text-cap).
