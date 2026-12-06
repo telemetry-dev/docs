@@ -1,7 +1,7 @@
 ---
 title: Anthropic
 description: Trace Anthropic Messages API calls, token usage, tools, thinking, and streams from TypeScript or Python.
-lastModified: 2026-10-28
+lastModified: 2026-12-06
 seo:
   title: "Anthropic Messages API Tracing"
   description: "Trace Anthropic Messages API calls from TypeScript or Python. Record messages, tool use, thinking, streams, and input, output, cache, and thinking token usage."
@@ -18,6 +18,7 @@ To trace requests on Anthropic's side instead, with no code changes, see [Claude
 - Input, output, cache-read, cache-write, and thinking token counts
 - Text, tool input, citations, thinking, and signatures rebuilt from stream deltas
 - Calls made through `beta.messages`, `messages.parse()`, and the SDK tool runner
+- The container that ran the code execution tool, as `sandbox.provider` `anthropic` and the response's `container.id` as `sandbox.id`, from versions 0.2.11 (TypeScript) and 0.2.9 (Python). The trace view shows it in the span's **Sandbox** section; read [Sandboxes](/reference/span-attributes#sandboxes).
 
 Span input tokens include cache reads and cache writes, following the OpenTelemetry convention. Anthropic's own `input_tokens` leaves them out. Anthropic reports no total token count, and the integration doesn't calculate one.
 
@@ -200,7 +201,7 @@ The span's `gen_ai.provider.name` comes from the client class, including subclas
 
 ## Captured content
 
-Prompts and responses follow the core SDK's `captureInput`, `captureOutput`, and `mask` settings (`capture_input`, `capture_output`, and `mask` in Python). Tools and `tool_choice` are part of the input, so turning input capture off removes them too. Each tool's type and name are still recorded in `gen_ai.tool.definitions`, which the trace view lists as **Tools offered**. `mask` does not apply to them; descriptions and input schemas are not. From versions 0.2.10 (TypeScript) and 0.2.8 (Python), the integration also records each tool's description and input schema when input capture is on, after `mask`. With output capture off, response IDs, models, stop reasons, usage, timing, and errors are still recorded.
+Prompts and responses follow the core SDK's `captureInput`, `captureOutput`, and `mask` settings (`capture_input`, `capture_output`, and `mask` in Python). Tools and `tool_choice` are part of the input, so turning input capture off removes them too. Each tool's type and name are still recorded in `gen_ai.tool.definitions`, which the trace view lists as **Tools offered**. `mask` does not apply to them; descriptions and input schemas are not. From versions 0.2.10 (TypeScript) and 0.2.8 (Python), the integration also records each tool's description and input schema when input capture is on, after `mask`. With output capture off, response IDs, models, stop reasons, usage, timing, errors, and the container's provider and ID are still recorded.
 
 The capture settings don't cover stop sequences, metadata and attributes you pass yourself, or exception messages and stack traces. Redact those separately if they can hold sensitive data. See [privacy](/platform/privacy) for server-side redaction.
 
