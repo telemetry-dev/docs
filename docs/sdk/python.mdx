@@ -1,7 +1,7 @@
 ---
 title: Python SDK
 description: Add spans, logs, metrics, and trace context to Python applications.
-lastModified: 2026-12-06
+lastModified: 2026-12-12
 seo:
   title: "Python SDK for LLM Tracing"
   description: "Install telemetry-dev to add OpenTelemetry traces, logs, metrics, and trace context to Python AI applications. The SDK sends data to telemetry.dev over OTLP."
@@ -103,7 +103,7 @@ The run produces one trace. The `answer` agent span is the root. The `search_web
 
 | Argument | Type | Environment fallback | Default | Purpose |
 | --- | --- | --- | --- | --- |
-| `api_key` | `str \| None` | `TELEMETRY_DEV_API_KEY` | `None` | Authenticates exports. Without a key, the SDK does nothing. |
+| `api_key` | `str \| None` | `TELEMETRY_DEV_API_KEY` | `None` | Authenticates exports. Without a key, the SDK sends nothing to telemetry.dev. |
 | `base_url` | `str \| None` | `TELEMETRY_DEV_BASE_URL` | `https://api.telemetry.dev` | Sets the ingest URL. Trailing slashes are removed. |
 | `environment` | `str \| None` | `TELEMETRY_DEV_ENVIRONMENT` | `production` | Sets `deployment.environment.name`. |
 | `service_name` | `str \| None` | `OTEL_SERVICE_NAME` | `unknown_service` | Sets `service.name`. |
@@ -255,7 +255,7 @@ The fields map to the same attributes as in the TypeScript SDK. See [Span fields
 - `cost_usd` overrides the server's cost calculation. Without it, the server estimates cost from token usage when it has pricing for the model. See [Cost](/reference/cost).
 - `metadata` becomes `td.metadata.<key>` on this span. The SDK drops the keys `userId`, `sessionId`, `user_id`, and `session_id`; set the user and session with [`propagate_attributes()`](#add-user-session-and-metadata) instead.
 - `attributes` are applied last and can replace mapped attributes.
-- `error` sets the span status to `ERROR`, sets `error.type`, and records an `exception` event with the message and stack trace. `error.type` is usually the exception's class name. From version 0.3.8, it is the provider's error code when the error has an HTTP status and a code, such as `insufficient_quota` on an OpenAI `RateLimitError`. A generic provider error (`Exception`, `APIError`, `APIStatusError`, `ClientError`, `ServerError`, or `EventStreamError`) records its code, else its HTTP status, such as `429`, else the provider's error type, such as `overloaded_error`, else the AWS error code of a botocore error, such as `ThrottlingException`.
+- `error` sets the span status to `ERROR`, sets `error.type`, and records an `exception` event. The SDK includes the message and stack trace only when both input and output capture are on for that span, and passes them through `mask`. `error.type` is usually the exception's class name. From version 0.3.8, it is the provider's error code when the error has an HTTP status and a code, such as `insufficient_quota` on an OpenAI `RateLimitError`. A generic provider error (`Exception`, `APIError`, `APIStatusError`, `ClientError`, `ServerError`, or `EventStreamError`) records its code, else its HTTP status, such as `429`, else the provider's error type, such as `overloaded_error`, else the AWS error code of a botocore error, such as `ThrottlingException`.
 
 `start_span()` also accepts these arguments:
 
@@ -494,7 +494,7 @@ If `mask` raises, the SDK drops the value and reports the error to `on_error`. R
 
 :::warning[What capture controls do not cover]
 
-`capture_input`, `capture_output`, and `mask` do not apply to span `metadata`, propagated metadata, raw `attributes`, log attributes, stop sequences, tool descriptions, or the message and stack trace of a recorded exception. The capture flags also do not apply to logs. Keep sensitive data out of those fields, or redact it before you pass it to the SDK.
+`capture_input`, `capture_output`, and `mask` do not apply to span `metadata`, propagated metadata, raw `attributes`, log attributes, stop sequences, or a tool span's own description (`gen_ai.tool.description`). The capture flags also do not apply to logs. Keep sensitive data out of those fields, or redact it before you pass it to the SDK.
 
 From version 0.3.9, one raw attribute is an exception: `gen_ai.tool.definitions`, the tools offered to a model. With `capture_input` off it keeps only each tool's type and name, and with it on it passes through `mask`. Like other content, a list longer than `max_attribute_length`, 0 included, keeps only the types and names. The attribute is left out only when the names do not fit a limit above 0.
 
@@ -510,7 +510,7 @@ See [Privacy](/platform/privacy) for server-side capture and redaction controls.
 
 The SDK never raises its own errors into your code. Failures during initialization, export, masking, and filtering go to `on_error` and the `telemetry_dev` logger. If `on_error` itself raises, the SDK logs that error at debug level and continues. `flush()` and `shutdown()` never raise.
 
-Without an API key, or with `enabled=False`, every SDK function does nothing.
+From 0.3.12, `init()` warns once per process if the key is missing. Set `enabled=False` to turn off tracing without a warning, or `log_level="error"` to hide warnings.
 
 If `span_filter` raises, the SDK exports the span anyway and reports the error to `on_error`.
 
@@ -582,6 +582,18 @@ After the first chunk, each interval between chunks feeds the `time_per_output_c
 The functions use the API key and the base URL of the enabled client. Without a client, they use `TELEMETRY_DEV_API_KEY` and `TELEMETRY_DEV_BASE_URL`. Each function also takes its own `api_key` and `base_url` arguments. The key must have **Run experiments** access. `run_experiment` also sends the traces of the items, so the key of the client must also have **Send telemetry**. Read [Select the access of a key](/platform/api-keys#select-the-access-of-a-key).
 
 ## Flush and shut down
+
+From 0.3.12, `flush()` returns a `FlushResult`. Check `ok` to find out whether exports succeeded:
+
+```python
+result = telemetry_dev.flush()
+if not result.ok:
+    print(result.reason, result.error)
+```
+
+`export_failed` includes the last export error. If `timeout_s` expires, `error` is a `TimeoutError` and pending data may still arrive. Other reasons are `not_initialized`, `disabled`, `no_api_key`, `invalid_options`, and `shut_down`.
+
+The built-in OTLP exporter retries a connection failure or HTTP `429`, `502`, `503`, or `504` up to twice within the export timeout. It stops if `Retry-After` exceeds 2 seconds.
 
 `flush(timeout_s=10.0)` sends pending traces, logs, and metrics. `shutdown(timeout_s=10.0)` sends pending data, releases resources, and clears the active client. Calling either one again is safe.
 
