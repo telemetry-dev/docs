@@ -1,7 +1,7 @@
 ---
 title: Connect an AI agent
 description: Let Claude, ChatGPT, Cursor, VS Code, or another MCP client read traces, logs, and usage from one workspace.
-lastModified: 2026-10-31
+lastModified: 2026-12-12
 ---
 
 telemetry.dev runs an MCP server at `https://telemetry.dev/mcp`. An AI agent connected to it can find traces, read a trace's spans and errors, list logs, and summarize token usage and cost, so you can ask questions such as "why did the last checkout run fail?" in your editor or chat app.
@@ -61,6 +61,7 @@ If the page says **telemetry.dev has not verified this app**, the app's name was
 | Tool | What it returns |
 | --- | --- |
 | `list_projects` | The workspace's projects. Every other tool needs a project from this list. |
+| `list_findings` | Alerts, failed checks, and possible issues, newest first. Each has a dashboard link. `counts` covers the whole window. |
 | `search_sessions` | Sessions with traces in a time window, newest first, with trace count, errors, tokens, and cost. |
 | `search_traces` | Traces in a time window, newest first, filtered by name, status, environment, framework, service, session, or end user, or by the model, provider, operation, agent, or tool of one of their spans. The tool filter matches a tool call by its recorded tool name, or by the span name when there is none. |
 | `get_trace` | One trace's spans with models, tools, timing, tokens, cost, and error text, and its logs, in pages. Next to its `cost_usd`, each span has `input_cost_usd`, `cache_read_cost_usd`, `cache_write_cost_usd`, `reasoning_cost_usd`, and `output_cost_usd`, which add up to it; they are null for a span without this split, such as one whose cost the SDK reported. Read [Cost by token class](/reference/cost#cost-by-token-class). It also returns `trace.url`, the trace's page in the dashboard, so an agent can give you a link to the run. |
@@ -70,9 +71,13 @@ If the page says **telemetry.dev has not verified this app**, the app's name was
 
 Every tool reads only within the project's retention period. A single result holds at most 40,000 characters.
 
+Use `list_findings` with `since` set to a deploy time to see what went wrong afterward. Filter by `kind`: `alert`, `check`, `reported_failure`, or `policy_break`. The last two are [possible issues](/platform/issues#possible-issues). A model identifies them, and `status` tells you whether someone marked one `fixed` or `not_a_problem`, or it remains `open`.
+
+Without [payload access](#prompts-and-outputs), `text_included` is `false`. The tool omits the reason for a failed check, the words of a reported failure, and the text of the rule and evidence for a policy break. You can still open the dashboard link to investigate.
+
 ### Time windows
 
-`search_traces`, `search_sessions`, and `list_logs` take `since` and `until`. Each is a duration before now, such as `30m`, `2h`, or `7d`, or an RFC 3339 time with `Z` or an offset, such as `2026-10-30T14:00:00Z`. The window includes `since` and excludes `until`. Without them, `search_traces` searches the whole retention period, `search_sessions` the last 24 hours, and `list_logs` the last 7 days.
+`search_traces`, `search_sessions`, `list_logs`, and `list_findings` take `since` and `until`. Each is a duration before now, such as `30m`, `2h`, or `7d`, or an RFC 3339 time with `Z` or an offset, such as `2026-10-30T14:00:00Z`. The window includes `since` and excludes `until`. Without them, `search_traces` searches the whole retention period, `search_sessions` the last 24 hours, and both `list_logs` and `list_findings` the last 7 days.
 
 The server resolves a duration against its own clock. A `since` before the retention period starts at the start of it, and an `until` in the future ends now. Each result has a `window` with the times it read, for example:
 

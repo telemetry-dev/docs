@@ -1,7 +1,7 @@
 ---
 title: Use the command line
 description: Search traces, sessions, logs, and usage from a terminal, a script, or an agent's shell with the telemetry command.
-lastModified: 2026-10-30
+lastModified: 2026-12-12
 ---
 
 The `telemetry` command reads the same data as the [MCP server](/platform/mcp-server): projects, traces, sessions, logs, usage, and captured prompts and outputs. It signs in the same way and has the same read-only access to one workspace.
@@ -87,6 +87,7 @@ Names match without regard to letter case. If two projects have the same name, u
 | Command | What it does |
 | --- | --- |
 | `telemetry projects` | Lists the workspace's projects. |
+| `telemetry findings` | Lists alerts and failed checks from 0.1.8, and possible issues from 0.1.9. See [Findings](#findings). |
 | `telemetry use <name\|id>` | Sets the default project. |
 | `telemetry traces` | Finds traces, newest first. Filter with `--errors`, `--name`, `--env`, `--session`, and `--user`, and from version 0.1.4 with [`--since` and `--until`](#time-windows), `--framework`, `--service`, `--model`, `--provider`, and `--operation`, and from version 0.1.6 with `--agent` and `--tool`. |
 | `telemetry trace <trace-id>` | Shows a trace's spans as a tree, with duration, tokens, error text, and the trace's logs. From version 0.1.4 it also prints a link to the trace in the dashboard. |
@@ -110,9 +111,15 @@ telemetry logs --level warn --since 30m
 telemetry usage --range 30d --by user
 ```
 
-`traces`, `sessions`, and `logs` return 20 results by default. Use `--limit` for 1 to 50. When there are more results, the command prints the same command with `--cursor` for the next page. Keep the other options as they are; only `--limit` can change between pages. `logs` pages from version 0.1.4; in earlier versions it has no next page, so raise `--limit` or narrow the search with `--level`.
+`traces`, `sessions`, `logs`, and `findings` return 20 results by default. Use `--limit` for 1 to 50. When there are more results, the command prints the same command with `--cursor` for the next page. Keep the other options as they are; only `--limit` can change between pages. `logs` pages from version 0.1.4; in earlier versions it has no next page, so raise `--limit` or narrow the search with `--level`.
 
 `telemetry trace` reads up to 2,000 spans of a trace and says so when the trace has more.
+
+### Findings
+
+To check what happened after a deploy, pass its time to `telemetry findings --since 2026-12-07T14:00:00Z --json`. Without `--since`, the command searches the last 7 days. Use `--until` to stop at the next deploy. Results start with the newest finding and include links to the dashboard.
+
+Use `--kind alert` for alerts that opened or `--kind check` for automatic checks that failed. From 0.1.9, `--kind reported_failure` finds runs whose next user message reports a failure, and `--kind policy_break` finds tool calls that went against instructions. A model identifies these [possible issues](/platform/issues#possible-issues), so check the run before acting on one.
 
 ### Time windows
 
@@ -126,7 +133,7 @@ From version 0.1.4, `traces`, `sessions`, and `logs` take `--since` and `--until
 | Time with a zone | `2026-10-29T14:00:00Z`, `2026-10-29T14:00:00-04:00` | That instant, with seconds |
 | `now` | `--until now` | The same as leaving out `--until` |
 
-The window includes `--since` and excludes `--until`. Without `--since`, `traces` searches the project's whole retention period, `sessions` the last 24 hours, and `logs` the last 7 days. Without `--until`, the window ends now. A date or a time without a zone uses your time zone's offset on that day, so a day when the clocks change still starts at the start of your local day.
+The window includes `--since` and excludes `--until`. Without `--since`, `traces` searches the project's whole retention period, `sessions` the last 24 hours, and both `logs` and `findings` the last 7 days. Without `--until`, the window ends now. A date or a time without a zone uses your time zone's offset on that day, so a day when the clocks change still starts at the start of your local day.
 
 telemetry.dev doesn't search past the project's retention period. When `--since` reaches further back, the window starts at the start of the retention period, and the command says so on stderr. `--range` on `sessions` and `logs` can't be combined with `--since` or `--until`.
 
@@ -151,7 +158,7 @@ Captured text comes from your users, models, and tools. Output for people, inclu
 
 Add `--json` to any command for JSON output; `login` and `logout` take it from version 0.1.2. The data goes to stdout, and messages and progress go to stderr, so `telemetry traces --json > traces.json` writes only data.
 
-`projects`, `traces`, `sessions`, `logs`, and `usage` print the result of the matching MCP tool as it is returned, with the fields described in [What an agent can read](/platform/mcp-server#what-an-agent-can-read). From version 0.1.4, the results of `traces`, `sessions`, and `logs` include the `window` telemetry.dev searched, and `trace` includes `trace.url`, the trace's page in the dashboard. `trace` and `payload` read every page of the result and print it as one object, with `complete: false` when they stopped at the limit.
+`projects`, `traces`, `sessions`, `logs`, `findings`, and `usage` print the result of the matching MCP tool as it is returned, with the fields described in [What an agent can read](/platform/mcp-server#what-an-agent-can-read). From version 0.1.4, the results of `traces`, `sessions`, and `logs` include the `window` telemetry.dev searched, and `trace` includes `trace.url`, the trace's page in the dashboard. `trace` and `payload` read every page of the result and print it as one object, with `complete: false` when they stopped at the limit.
 
 To check whether the command is signed in, run `telemetry status --json`. It exits with code 4 when it isn't.
 
@@ -162,6 +169,7 @@ To check whether the command is signed in, run `telemetry status --json`. It exi
 | `0` | Success |
 | `1` | The request failed |
 | `2` | The command or its options are not valid |
+| `3` | `findings` found an alert or failed check, even with `--json`. Possible issues count only when `--kind` names their kind, including issues already marked by a member. |
 | `4` | You are not signed in, the sign-in expired, or access is denied |
 | `130` | Interrupted with Ctrl-C |
 

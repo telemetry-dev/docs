@@ -73,7 +73,7 @@ curl "https://api.telemetry.dev/v1/traces" \
 
 A successful request returns HTTP `200` with the body `{}`. The span is stored with operation `chat`, its token counts, and a cost the server calculates from the pricing snapshot. The [cost worked example](/reference/cost#worked-example) shows that calculation for these exact counts.
 
-In OTLP JSON, trace and span IDs are hex strings, `kind` is an integer (`3` is `CLIENT`), and timestamps are nanoseconds since the Unix epoch. The script uses the current time because the trace explorer hides spans older than the project's retention period. It generates new IDs so that each run sends a different body; see [Duplicate requests](#duplicate-requests).
+In OTLP JSON, trace and span IDs are hex strings, `kind` is an integer (`3` is `CLIENT`), and timestamps are nanoseconds since the Unix epoch. The script uses the current time because telemetry.dev does not store spans older than the project's retention period. It generates new IDs so that each run sends a different body; see [Duplicate requests](#duplicate-requests).
 
 For logs, send an `ExportLogsServiceRequest` to `/v1/logs`. For metrics, send an `ExportMetricsServiceRequest` to `/v1/metrics`.
 
@@ -173,7 +173,7 @@ A request that would go over the monthly cap returns `429` with `retry-after` se
 
 A successful request returns HTTP `200`. The body is an empty OTLP response message (`ExportTraceServiceResponse`, `ExportLogsServiceResponse`, or `ExportMetricsServiceResponse`): `{}` in JSON, or zero bytes in protobuf.
 
-The server never returns OTLP partial-success counts. A batch is either accepted or rejected as a whole; see [Imperfect and out-of-order data](#imperfect-and-out-of-order-data).
+The server never returns OTLP partial-success counts. An accepted batch can include records the server cannot store. See [Imperfect and out-of-order data](#imperfect-and-out-of-order-data).
 
 Every response from the ingest API, including errors, carries the header `x-telemetry-dev: telemetry.dev`.
 
@@ -211,6 +211,7 @@ telemetry.dev also records each rejection of an authenticated request on the pro
 | `415` | `unsupported_media_type` | `Content-Type must be application/x-protobuf or application/json` | Missing or unsupported `Content-Type`. | No |
 | `415` | `unsupported_encoding` | `Content-Encoding must be gzip or identity` | Unsupported `Content-Encoding`. | No |
 | `429` | `rate_limited` | `Too many failed authentication attempts`, `Authentication rate-limit capacity reached; retry later`, or `Too many requests for this project; export larger batches less often` | A per-minute limit was reached. | After `Retry-After` |
+| `429` | `uploads_limited` | `Too many uploads in flight for this project; wait for earlier requests to finish or lower the exporter concurrency` | The project has too many concurrent uploads. | After `Retry-After: 1` |
 | `429` | `quota_exceeded` | `Monthly ingestion quota exceeded; ...` or a lifetime gift budget message | The batch would exceed the workspace's monthly cap or gift budget. | After `Retry-After`, if present |
 | `500` | `authentication_failed` | `Failed to authenticate request` | The key lookup failed or took longer than 10 seconds. | Later, with backoff |
 | `500` | `privacy_configuration_invalid` | `Project privacy settings are invalid` | The project's stored privacy settings cannot be read. | No |
@@ -233,9 +234,13 @@ Retry `429`, `502`, `503`, and `504` with backoff, and wait at least as long as 
 
 A `503` from a storage step can arrive after some of the batch was written. Retry with the same body so the server can recognize it, rather than assuming the batch was fully stored or fully rolled back.
 
-The telemetry.dev TypeScript SDK makes at most three attempts for each trace, log, and metric batch. It retries the four statuses above and network errors. Between attempts it waits 100 ms and then 500 ms, or the `Retry-After` value when the response has one. If `Retry-After` is longer than 2 seconds, it stops and reports the failure. The Python SDK uses the standard OpenTelemetry OTLP/HTTP exporters with gzip, so their retry behavior applies.
+The telemetry.dev TypeScript SDK and the Python SDK from 0.3.12 each make at most three attempts for each trace, log, and metric batch. They retry the four statuses above and network errors. Between attempts they wait 100 ms and then 500 ms, or the `Retry-After` value when the response has one. If `Retry-After` is longer than 2 seconds, they stop and report the failure.
 
 ## Imperfect and out-of-order data
+
+A `200` means the server accepted the request. It can still drop individual records and report them in [Ingestion errors](/platform/alerts#ingestion-errors). For example, a batch with one current span and one older than retention keeps only the current span.
+
+A timestamp at the Unix epoch or before the retention cutoff can produce `unstorable_spans`, `unstorable_log_records`, or `unstorable_metric_points`. Check the span start time, log timestamp, or metric timestamp. A histogram with a non-finite bucket bound can also produce `unstorable_metric_points`. `unstorable_span_patches` means a span update could not be stored. Correct the source before resending.
 
 The same rules apply to the first-party SDKs and to any other OTLP client. There is no separate strict endpoint for SDK traffic.
 
