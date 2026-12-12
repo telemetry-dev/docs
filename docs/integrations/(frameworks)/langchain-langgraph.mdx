@@ -1,7 +1,7 @@
 ---
 title: LangChain and LangGraph
 description: Trace LangChain and LangGraph graphs, chains, model calls, and tool steps, with a callback handler in TypeScript or OpenTelemetry in Python.
-lastModified: 2026-11-07
+lastModified: 2026-12-12
 seo:
   title: "LangChain & LangGraph Tracing"
   description: "Trace LangChain.js and LangGraph.js agents with the @telemetry-dev/langchain callback handler, or Python LangChain with OpenTelemetry. Monitor graphs, model calls, tools, token usage, and cost."
@@ -32,7 +32,7 @@ export TELEMETRY_DEV_API_KEY="td_live_..."
 export OTEL_SERVICE_NAME="support-agent"
 ```
 
-Without an API key, `init()` does nothing and the handler records nothing. Your runs continue as usual.
+Without an API key, the handler records nothing. From `@telemetry-dev/sdk` 0.2.11, `init()` warns once per process by default. Your runs continue as usual.
 
 ### Trace an agent
 

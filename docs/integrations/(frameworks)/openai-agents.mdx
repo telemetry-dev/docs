@@ -1,7 +1,7 @@
 ---
 title: OpenAI Agents SDK
 description: Trace TypeScript OpenAI Agents SDK runs, model calls, tool calls, and sandbox commands with their exit codes.
-lastModified: 2026-12-06
+lastModified: 2026-12-12
 seo:
   title: "OpenAI Agents SDK Tracing and Observability"
   description: "Send TypeScript OpenAI Agents SDK traces to telemetry.dev: agents, turns, model calls with token usage and cost, tool calls, and sandbox commands with exit codes."
@@ -28,7 +28,7 @@ export TELEMETRY_DEV_API_KEY=td_live_...
 export OTEL_SERVICE_NAME=support-agent
 ```
 
-Without an API key, the processor does nothing.
+Without an API key, the processor sends nothing and warns once per process by default (from 0.1.4).
 
 ## Add the processor
 
@@ -146,7 +146,7 @@ The processor already records each model call as a `chat` span. Don't also instr
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `TELEMETRY_DEV_API_KEY` | None | Ingest API key. Without a key, the processor does nothing. |
+| `TELEMETRY_DEV_API_KEY` | None | Ingest API key. Without a key, the processor sends nothing. |
 | `TELEMETRY_DEV_BASE_URL` | `https://api.telemetry.dev` | Ingest base URL |
 | `TELEMETRY_DEV_ENVIRONMENT` | `production` | Environment on exported telemetry |
 | `OTEL_SERVICE_NAME` | SDK default | Service name |

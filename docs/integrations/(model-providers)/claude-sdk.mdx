@@ -1,7 +1,7 @@
 ---
 title: Claude SDK OpenTelemetry
 description: Send the native OpenTelemetry spans of the Claude SDK to telemetry.dev from TypeScript or Python.
-lastModified: 2026-10-29
+lastModified: 2026-12-12
 seo:
   title: "Claude SDK OpenTelemetry Tracing"
   description: "Send the native OpenTelemetry spans of the Claude SDK to telemetry.dev. Trace Messages API requests, tool runner tools, token usage, cache writes, and cost."
@@ -122,7 +122,7 @@ finally:
 
 The trace explorer shows one `anthropic.messages.create` span with the `claude` framework.
 
-`TelemetrySpanProcessor` exports every span of the provider. Without an API key, the processor is a silent no-op. Refer to [OpenTelemetry](/sdk/opentelemetry) for the processor options.
+`TelemetrySpanProcessor` exports every span of the provider. Without an API key, the processor sends nothing and warns once per process by default from `@telemetry-dev/otel` 0.2.6. Refer to [OpenTelemetry](/sdk/opentelemetry) for the processor options.
 
 With an environment-scoped API key, set `deployment.environment.name` to the key environment, or do not set it. If the resource has no environment, telemetry.dev uses the key environment. With an unscoped key, it uses `default`.
 

@@ -1,7 +1,7 @@
 ---
 title: TypeScript SDK
 description: Add spans, logs, metrics, and trace context to TypeScript applications.
-lastModified: 2026-12-06
+lastModified: 2026-12-12
 seo:
   title: "TypeScript SDK for LLM Tracing"
   description: "Install @telemetry-dev/sdk to add OpenTelemetry spans, logs, metrics, and trace context to TypeScript AI applications and send them to telemetry.dev over OTLP."
@@ -105,7 +105,7 @@ An option that you pass to `init()` takes precedence over its environment variab
 
 | Option | Type | Environment fallback | Default | Purpose |
 | --- | --- | --- | --- | --- |
-| `apiKey` | `string` | `TELEMETRY_DEV_API_KEY` | None | Authenticates exports. Without a key, the SDK does nothing. |
+| `apiKey` | `string` | `TELEMETRY_DEV_API_KEY` | None | Authenticates exports. Without a key, the SDK sends nothing to telemetry.dev. |
 | `baseUrl` | `string` | `TELEMETRY_DEV_BASE_URL` | `https://api.telemetry.dev` | Sets the ingest URL. Trailing slashes are removed. |
 | `environment` | `string` | `TELEMETRY_DEV_ENVIRONMENT` | `production` | Sets `deployment.environment.name`. |
 | `serviceName` | `string` | `OTEL_SERVICE_NAME` | `unknown_service` | Sets `service.name`. |
@@ -501,7 +501,7 @@ If `mask` returns `undefined`, the SDK writes nothing for that attribute. If `ma
 
 :::warning[What capture controls do not cover]
 
-`captureInput`, `captureOutput`, and `mask` do not apply to span `metadata`, propagated metadata, raw `attributes`, stop sequences, tool descriptions, or the message and stack trace of a recorded error. The capture flags also do not apply to logs. Keep sensitive data out of those fields, or redact it before you pass it to the SDK.
+`captureInput`, `captureOutput`, and `mask` do not apply to span `metadata`, propagated metadata, raw `attributes`, stop sequences, or a tool span's own description (`gen_ai.tool.description`). The capture flags also do not apply to logs. Keep sensitive data out of those fields, or redact it before you pass it to the SDK.
 
 From version 0.2.9, one raw attribute is an exception: `gen_ai.tool.definitions`, the tools offered to a model. With `captureInput` off it keeps only each tool's type and name, and with it on it passes through `mask`. Like other content, a list longer than `maxAttributeLength`, 0 included, keeps only the types and names. The attribute is left out only when the names do not fit a limit above 0.
 
@@ -513,13 +513,13 @@ See [Privacy](/platform/privacy) for server-side capture and redaction controls.
 
 ## Errors and fail-open behavior
 
-To mark a span as failed, pass `error` to `update()` or `end()`. An observed function does this for you. The SDK sets the span status to `ERROR`, sets `error.type`, and records an `exception` event with the message and stack trace.
+To mark a span as failed, pass `error` to `update()` or `end()`. An observed function does this for you. The SDK sets the span status to `ERROR`, sets `error.type`, and records an `exception` event. The SDK includes the message and stack trace only when both input and output capture are on for that span, and passes them through `mask`.
 
 `error.type` is usually the error's class name. From version 0.2.7, it is the provider's error code when the error has an HTTP status and a code, such as `insufficient_quota` on an OpenAI `RateLimitError`. A generic provider error (`Error`, `APIError`, `ApiError`, `AI_APICallError`, or `AI_StreamProviderError`) records its code, else its HTTP status, such as `429`, else the provider's error type, such as `overloaded_error`. The AI SDK's `AI_RetryError` records the type of the last error it retried. A thrown value that is not an `Error` records `Error`.
 
 The SDK never throws its own errors into your code. Failures during initialization, export, masking, and filtering go to `onError`. If `onError` itself throws, the SDK ignores that error. `flush()` and `shutdown()` never reject.
 
-Without an API key, or with `enabled: false`, every SDK function does nothing.
+From 0.2.11, `init()` warns once per process on stderr if the key is missing. Set `enabled: false` to turn off tracing without a warning, or `logLevel: "error"` to hide warnings.
 
 If `spanFilter` throws, the SDK exports the span anyway and reports the error to `onError`.
 
@@ -589,6 +589,18 @@ After the first chunk, each interval between chunks feeds the `time_per_output_c
 The two functions use the API key and the base URL of the initialized client. Without a client, they use `TELEMETRY_DEV_API_KEY` and `TELEMETRY_DEV_BASE_URL`. Each function also takes its own `apiKey`, `baseUrl`, and `fetch` options. The key must have **Run experiments** access. `runExperiment` also sends the traces of the items, so the key of the client must also have **Send telemetry**. Read [Select the access of a key](/platform/api-keys#select-the-access-of-a-key).
 
 ## Flush and shut down
+
+From 0.2.11, `await flush()` returns a `FlushResult`. Check `ok` to find out whether exports succeeded. With `waitUntil`, `pending: true` means the result doesn't include the work handed to the runtime yet.
+
+```ts
+const result = await flush();
+if (!result.ok) {
+  console.error(result.reason);
+  if (result.reason === "export_failed") console.error(result.error);
+}
+```
+
+`export_failed` includes the last export error. Other reasons are `not_initialized`, `disabled`, `no_api_key`, `invalid_options`, and `shut_down`. The built-in OTLP exporter retries a connection failure or HTTP `429`, `502`, `503`, or `504` up to twice within the export timeout. It stops if `Retry-After` exceeds 2 seconds.
 
 `flush()` sends pending traces, logs, and metrics. `shutdown()` sends pending data, releases resources, and turns the client off. Calling either one again is safe.
 

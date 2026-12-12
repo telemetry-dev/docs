@@ -2,7 +2,7 @@
 title: Quickstart
 description: Send a trace to telemetry.dev with TypeScript or Python in five minutes.
 sidebar: { label: "Quickstart", order: 1 }
-lastModified: 2026-12-06
+lastModified: 2026-12-12
 seo:
   title: "Quickstart: Send Your First LLM Trace"
   description: "Send your first LLM trace to telemetry.dev in five minutes with the TypeScript or Python SDK. The sample runs offline, so a model provider key is not necessary."
@@ -182,8 +182,8 @@ Select the `chat gpt-5-mini` span to read its input and output messages, its 11 
 
 ## If the trace doesn't appear
 
-- **Check the key.** Without `TELEMETRY_DEV_API_KEY`, `init()` returns a client that does nothing, and SDK calls don't raise errors. Confirm the variable is set in the same shell that runs the sample.
-- **Read the program's output.** Both SDKs print export failures. A key that telemetry.dev rejects shows `trace ingest failed: 401` in TypeScript and `code: 401` in Python.
+- **Check the key.** If you see `telemetry is off: no API key`, set `TELEMETRY_DEV_API_KEY` in the shell that runs the sample. Without a key, the SDK sends nothing. The SDK warns once per process from TypeScript SDK 0.2.11 and Python SDK 0.3.12.
+- **Read the program's output.** `trace ingest failed: 401` means telemetry.dev rejected the key. Python SDK versions before 0.3.12 print `code: 401`. Check that you copied the whole key and that it hasn't been revoked.
 - **Look at the Setup page.** After you choose **TypeScript SDK** or **Python SDK** there, its last step shows the requests telemetry.dev refused for the project in the last hour with the reason for the newest one, a warning when **Accept telemetry** is off, and a warning when a saved redaction pattern turns off prompt and response capture. It cannot see a missing key (see the first item), a rejected key (see the program's output), or a key of another project. Read [When the first trace doesn't arrive](/platform/projects#when-the-first-trace-doesnt-arrive).
 - **Check the service and environment.** The trace that arrives shows them, such as `quickstart in production`. If the project already had traces, the Setup page shows the newest trace since it opened, which another app can send.
 - **Clear the trace filters.** An **Environment** filter set to another environment hides the `production` trace.

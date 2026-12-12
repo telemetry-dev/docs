@@ -1,7 +1,7 @@
 ---
 title: Vercel AI SDK
 description: Trace AI SDK calls, model steps, tools, and decisions with @telemetry-dev/ai-sdk.
-lastModified: 2026-11-14
+lastModified: 2026-12-12
 seo:
   title: "Vercel AI SDK Telemetry and Tracing"
   description: "Trace Vercel AI SDK 6 and 7 calls, model steps, and tool calls with @telemetry-dev/ai-sdk, through the telemetry integrations API or experimental_telemetry."
@@ -32,7 +32,7 @@ Create a project at telemetry.dev, then create an API key on the project's **Set
 export TELEMETRY_DEV_API_KEY=td_live_...
 ```
 
-Without an API key, `telemetryDev()` returns an empty integration and sends nothing. Your AI SDK calls run as usual.
+Without an API key, `telemetryDev()` returns an empty integration and sends nothing. Your AI SDK calls run as usual. From 0.2.8, the package warns once per process by default. To hide the warning, call `setLogLevel("error")` before `telemetryDev()`.
 
 ## Trace a call
 
@@ -253,7 +253,7 @@ Pass options to `telemetryDev()`. Explicit options take precedence over environm
 
 | Option | Type | Environment variable | Default |
 | --- | --- | --- | --- |
-| `apiKey` | `string` | `TELEMETRY_DEV_API_KEY` | None. Without a key, the integration does nothing. |
+| `apiKey` | `string` | `TELEMETRY_DEV_API_KEY` | None. Without a key, the integration sends nothing. |
 | `baseUrl` | `string` | `TELEMETRY_DEV_BASE_URL` | `https://api.telemetry.dev` |
 | `environment` | `string` | `TELEMETRY_DEV_ENVIRONMENT` | `production` |
 | `serviceName` | `string` | `OTEL_SERVICE_NAME` | `unknown_service` |

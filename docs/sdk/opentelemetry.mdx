@@ -1,7 +1,7 @@
 ---
 title: OpenTelemetry
 description: Connect an existing OpenTelemetry setup to telemetry.dev with a span processor or a standard OTLP/HTTP exporter.
-lastModified: 2026-12-06
+lastModified: 2026-12-12
 seo:
   title: "LLM Tracing with OpenTelemetry and OTLP"
   description: "Send LLM traces from your own OpenTelemetry setup. Add the telemetry.dev span processor to a TypeScript or Python provider, or point an OTLP/HTTP exporter at our API."
@@ -104,7 +104,7 @@ Your provider's resource describes your spans, not the processor. Set `service.n
 | `maxQueueSize` | `number` | `2048` |
 | `exportTimeoutMillis` | `number` | `30000` |
 
-Without an API key or a `spanExporter`, the processor does nothing and never throws, so you can attach it unconditionally, for example in local development. A `spanExporter` turns on span export without an API key, but metrics still need a key.
+Without an API key or a `spanExporter`, the processor sends nothing. From `@telemetry-dev/otel` 0.2.6, the processor and the standalone span exporter share one missing-key warning per process. To hide it, call `setLogLevel("error")` before creating them. A `spanExporter` turns on span export without an API key, but metrics still need a key.
 
 ### Choose which spans to export
 
@@ -262,7 +262,7 @@ Call `provider.shutdown()` when the process stops, so the last batch is sent.
 
 The Python processor behaves like the TypeScript one:
 
-- Without an API key or an exporter, it does nothing.
+- Without an API key or an exporter, it sends nothing. From `telemetry-dev` 0.3.12, it warns once per process by default.
 - It exports every span unless `span_filter` rejects it, and a `span_filter` that raises does not drop the span.
 - It adds the attributes from `telemetry_dev.propagate_attributes()` to every span started inside the block, including the `sandbox.*` attributes of a [`SandboxRef`](/sdk/python#name-the-sandbox) in `telemetry-dev` 0.3.11 and later.
 - It records the same histograms, and handles spans only.
