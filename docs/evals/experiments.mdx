@@ -1,7 +1,7 @@
 ---
 title: Experiments
 description: Run a prompt version or your own code on each item of a dataset, score the outputs, and compare them with the baseline in the dashboard or in CI.
-lastModified: 2026-12-02
+lastModified: 2026-12-12
 ---
 
 An experiment runs a prompt version or your code on each item of a [dataset](/evals/datasets), then scores each output with [evaluators](/evals/evaluators). The experiment page compares the scores with the baseline of the dataset, so you can see which items became better or worse.
@@ -27,7 +27,7 @@ There are two kinds of experiment:
     Under **Model**, keep the model of the prompt, or select a different model to compare models. The **Other models** group lists only the models of providers that have a key in **Model providers**.
   </Step>
   <Step title="Select the scores">
-    Set **Runs for each item** (1 to 5, default 1). Under **Evaluators**, select up to 20 LLM judges, code checks, and rules. Under **Compare with**, keep the baseline of the dataset, or select a different completed experiment of the same dataset.
+    Set **Runs for each item** (1 to 5, default 1). Under **Evaluators**, select up to 20 evaluators: LLM judges, code checks, rules, and at most one [pairwise judge](#judge-replies). Under **Compare with**, keep the baseline of the dataset, or select a different completed experiment of the same dataset.
   </Step>
   <Step title="Start the experiment">
     Read the estimate of the cost and the time, then select **Run experiment**. The experiment page opens.
@@ -138,7 +138,9 @@ The result has the `status`, the `checkStatus` (`check_status`), the item counts
 
 A failed request rejects with an `ExperimentError` (Python raises it). Its `code` tells the cause, such as `dataset_not_found`, `dataset_empty`, `evaluator_not_found`, `insufficient_scope`, `missing_api_key`, or `timeout`. The SDK sends a read, a post of outputs, or the completion again up to 2 times. It does this after a timeout, a network error, a `429`, or a `5xx`. It sends the request that makes the experiment again only after a `429`, so a lost response cannot make a second experiment.
 
-If the function fails after it made the experiment, it first tells telemetry.dev that the run is complete. In Python, this also occurs after `Ctrl-C` or a cancellation. telemetry.dev then ends the experiment with the item runs that it got, or marks it **Failed** when it got none. If the process stops without this step, the experiment ends 24 hours after its last item run.
+If the function fails after creating the experiment, it tells telemetry.dev that the run is complete. From TypeScript SDK 0.2.11 and Python SDK 0.3.12, it first tries to send finished item runs still waiting in the batch. In Python, this also occurs after `Ctrl-C` or a cancellation. telemetry.dev then ends the experiment with the item runs that it got, or marks it **Failed** when it got none. If the process stops without this step, the experiment ends 24 hours after its last item run.
+
+From TypeScript SDK 0.2.12 and Python SDK 0.3.13, if an item batch still gets no response or a `5xx` after retries, the SDK sends it once more as a separate batch before completion. It skips this extra attempt after a `4xx`. The server ignores item runs it already has.
 
 :::warning[Outputs ignore the capture settings]
 The outputs, the errors of failed tasks, the scorer reasons, and `metadata` go to telemetry.dev and stay with the experiment. `captureOutput`, `mask`, and the prompt capture setting of the environment do not apply to them. They apply only to the spans of the run.
@@ -185,6 +187,14 @@ Each dataset has one baseline. A new experiment compares with the baseline by de
 On the experiment page, use **Compare with** to compare with a different completed experiment of the same dataset, or with nothing.
 
 To see two experiments side by side, select **Compare with…** in the row menu of an experiment, then select the other experiment. The **Compare experiments** page shows the scores and the cost of **A** and **B**, and the outputs of each item next to each other. Items match by dataset item, so the two experiments must use the same dataset.
+
+### Judge replies
+
+When you run a prompt version, choose one **Pairwise judge** under **Evaluators** and another experiment under **Compare with**. The judge compares replies after both experiments end. You cannot select a pairwise judge in `runExperiment` or `run_experiment`.
+
+For two finished experiments, select **Judge replies** on **Compare experiments**. Choose the judge, check the number of pairs and the estimated cost when available, then select **Judge replies** to confirm. Each pair needs a completed run on both sides. Pairs that already have a verdict from this judge skip the model call.
+
+**Preferred reply** shows how often the judge chose **A**, **B**, or **Tie**. If a call failed, check the reason and select **Score again** to retry only the failed pairs for this judge and comparison.
 
 ## Run experiments in CI
 
