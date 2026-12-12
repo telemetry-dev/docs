@@ -1,7 +1,7 @@
 ---
 title: Pi coding agent
 description: Trace pi sessions, prompts, model calls, tool executions, usage, cost, and lifecycle events.
-lastModified: 2026-10-18
+lastModified: 2026-12-12
 seo:
   title: "Pi Coding Agent Telemetry and Tracing"
   description: "Trace the pi coding agent with @telemetry-dev/pi. Record agent loops, model calls, tool executions, token usage, cost, and lifecycle events for each session."
@@ -13,7 +13,7 @@ By default the package sends a lot of content: the full request pi sends to the 
 
 ## Before you start
 
-- pi 0.80.4 or later. Version 0.1.9 of the package is built and tested against pi 0.82.1.
+- pi 0.80.4 or later.
 - A telemetry.dev project and its API key. Keys start with `td_live_`.
 
 ## Set up
@@ -115,13 +115,13 @@ Because each `chat` span carries the conversation so far, the same content is se
 
 Set `captureInput` and `captureOutput` to `false` in an [extension file](#load-the-extension-from-a-file-instead) to stop sending this content. `mask` can change or drop individual values before they are sent. The package installed with `pi install` reads only environment variables, so it always uses the defaults.
 
-These are sent whatever the options:
+The local capture options do not cover:
 
 - Session IDs, the working directory (on the session start log), provider and model names, token counts, cost, and lifecycle metadata.
-- The result text of a failed tool, as the span's error message. In version 0.1.9 this ignores `captureOutput` and `mask`.
-- Provider error messages on failed model calls.
 
-telemetry.dev's [privacy settings](/platform/privacy) can also drop recognized prompt and response content before storage, but only after it has left your machine.
+The SDK records span exception messages and stack traces only with both capture options on, and passes them through `mask`. Without a mask, a failed tool's result also appears as its exception message. With a mask, the message is `tool <name> failed` and the result follows `captureOutput` and `mask`.
+
+From 0.2.12, the exporter leaves out `pi.cwd` and recognized content while the project's [capture setting](/platform/privacy#how-the-sdk-learns-the-capture-setting) is off or unknown. A running extension can still send them until it learns the new setting.
 
 ## How it runs
 

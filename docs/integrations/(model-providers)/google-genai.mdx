@@ -1,7 +1,7 @@
 ---
 title: Google Gen AI
 description: Trace Gemini and Vertex AI generation, embedding, function-call, media, and stream operations from TypeScript or Python.
-lastModified: 2026-10-26
+lastModified: 2026-12-12
 seo:
   title: "Google Gen AI SDK Tracing for Gemini"
   description: "Trace Gemini and Vertex AI calls from the Google Gen AI SDK (@google/genai or google-genai), with generation, embeddings, function calls, streams, and tokens."
@@ -228,11 +228,11 @@ In TypeScript, the wrapper keeps the stream's `return`, `throw`, and `Symbol.asy
 
 Prompts and responses follow the core SDK's `captureInput`, `captureOutput`, and `mask` settings (`capture_input`, `capture_output`, and `mask` in Python). With output capture off, response IDs, models, finish reasons, usage, timing, and errors are still recorded.
 
-Some data is stored outside those settings:
+These fields have their own capture rules:
 
 - Before versions 0.2.9 (TypeScript) and 0.2.8 (Python), tool definitions (`gen_ai.tool.definitions`), including descriptions and parameter schemas, are request attributes that input capture and the mask don't cover. From those versions, only each tool's type and name are kept unless input capture is on, and descriptions and schemas pass through `mask`.
-- In the current releases (TypeScript 0.1.9, Python 0.1.6), the block reason message, safety ratings, grounding metadata, and URL-context metadata are stored as attributes even when output capture is off, and the mask doesn't see them. Grounding metadata can repeat the answer text and include retrieved document text, source titles and URIs, and search queries. An unreleased change keeps only their structure, such as categories, scores, and offsets, unless output is captured and no mask is set.
-- Stop sequences, metadata and attributes you pass yourself, and exception messages aren't covered by the capture settings.
+- From TypeScript 0.1.11 and Python 0.1.7, the integration records full safety ratings, grounding metadata, URL-context metadata, and the block reason message only with output capture on and no `mask`. Grounding metadata can repeat the answer and include document text, source URLs, and search queries. With output capture off or a mask set, the integration omits the block reason message and keeps only the structure of the other fields, such as categories, scores, and offsets.
+- Stop sequences and metadata and attributes you pass yourself can still contain private text. The SDK includes exception messages only when both input and output capture are on, and passes them through `mask`.
 
 Redact these separately if they can hold sensitive data. See [privacy](/platform/privacy) for server-side redaction.
 

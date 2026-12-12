@@ -1,7 +1,7 @@
 ---
 title: Privacy and retention
 description: Choose what telemetry.dev stores, what it redacts, and how long it keeps telemetry, and see what AI checks and support can read.
-lastModified: 2026-12-06
+lastModified: 2026-12-12
 ---
 
 telemetry.dev stores prompts and responses by default. You can limit what it keeps in three places:
@@ -31,13 +31,19 @@ For each OTLP request, the ingest service does these steps in order:
 
 ## Keep content in your application
 
-Use SDK options when content must not leave your application. The server-side controls run only after telemetry reaches telemetry.dev.
+Use SDK options when content must never leave your application. A running app can still send content after you turn capture off, until it learns the new setting.
 
 - The TypeScript SDK has `captureInput`, `captureOutput`, and `mask`. Read [TypeScript SDK capture controls](/sdk/typescript#control-captured-content).
 - The Python SDK has `capture_input`, `capture_output`, and `mask`. Read [Python SDK capture controls](/sdk/python#control-captured-content).
 - For another OpenTelemetry exporter, remove the content before export, with your instrumentation's own settings or a span processor.
 
-The server-side controls below still apply to everything the SDK sends.
+### How the SDK learns the capture setting
+
+From `@telemetry-dev/sdk` 0.2.11, `@telemetry-dev/otel` 0.2.6, and Python `telemetry-dev` 0.3.12, the built-in exporters [ask for the capture setting](/reference/otlp#success-response) before the first span or log export. They update it from later span and log responses. If the first request fails, they leave content out until they get an answer.
+
+While capture is off or unknown, the exporters leave out recognized prompts, responses, tool arguments and results, tool descriptions and schemas, and exception messages and stack traces. They mark each changed record with `telemetry.dev.capture.omitted` set to `project`. They still send span and event names, log bodies, status messages, tool names and types, and other metadata.
+
+Older SDKs and custom exporters can still send the content. The server applies the controls below to everything it receives.
 
 ## Turn off prompt and response capture for an environment
 
@@ -68,6 +74,7 @@ When capture is off for an environment, telemetry.dev removes these items from t
 - The span input and output that appear in the span's **Input** and **Output** sections and in the trace table's **Input** and **Output** columns.
 - Attributes with recognized prompt or response keys, at any depth, on spans, span events and links, logs, resources, and metrics. These include `gen_ai.input.messages`, `gen_ai.output.messages`, `gen_ai.system_instructions`, `gen_ai.prompt.*`, `gen_ai.completion.*`, the Vercel AI SDK `ai.prompt`, `ai.prompt.*`, `ai.response.*`, `ai.toolCall.args`, and `ai.toolCall.result` keys, `gen_ai.tool.call.arguments`, `gen_ai.tool.call.result`, `llm.prompts`, `llm.completions`, `traceloop.entity.input`, `traceloop.entity.output`, `traceloop.prompt.template`, `traceloop.prompt.template_variables`, Langfuse's `langfuse.trace.input`, `langfuse.trace.output`, `langfuse.observation.input`, and `langfuse.observation.output`, `langchain.inputs`, `langchain.outputs`, `span.input`, `span.output`, `trace.input`, `trace.output`, Amazon Bedrock agent traces (`td.metadata.agent_trace`), and Anthropic tool-result content.
 - The command line and working directory of a process, such as a command that an agent runs or your app's own process in its resource attributes: `process.command_line`, `process.command_args`, and `process.working_directory`. The program name in `process.command` and the exit code in `process.exit.code` stay.
+- Coding agent paths: `pi.cwd`, `omp.cwd`, `cursor.workspace`, and `cursor.file_path`. From `@telemetry-dev/otel` 0.2.7 and `telemetry-dev` 0.3.13, the built-in exporters also leave these out before sending.
 - Attributes whose whole key is one of these words: `input`, `inputs`, `prompt`, `prompts`, `messages`, `request`, `request_body`, `question`, `user_input`, `user_transcript`, `chat_ctx`, `output`, `outputs`, `response`, `responses`, `completion`, `completions`, `answer`, `result`, or `text`.
 - Metadata entries whose name is one of these keys or words. For example, `td.metadata.prompt` is removed, because `prompt` is one of the words.
 - In the logs of LiveKit Agents, the attributes that hold a transcript, a tool call's arguments or progress, a realtime model event, an error, a participant's identity, or the room name, and the evaluations, tags, and outcome of a session report.
@@ -82,7 +89,7 @@ Capture-off finds content by its key or event name. It does not read text to dec
 
 - Ordinary log bodies, including log text that quotes a prompt or a response.
 - Attributes under other keys, such as `app.prompt` or `chat.history`.
-- Span event names, span status messages, and exception types, messages, and stack traces.
+- Span event names, span status messages, and exception types. The server also keeps exception messages and stack traces if the exporter sends them.
 - Other metadata entries, resource attributes, and metric attributes, whose keys capture-off does not recognize.
 - User IDs, session IDs, service names, model names, and tool and agent names.
 - Token counts, cost, and timing.

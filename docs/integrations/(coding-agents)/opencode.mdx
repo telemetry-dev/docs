@@ -1,7 +1,7 @@
 ---
 title: opencode
 description: Trace opencode agent turns, model calls, tools, subagents, usage, cost, and session events.
-lastModified: 2026-11-14
+lastModified: 2026-12-12
 seo:
   title: "opencode Telemetry: OpenTelemetry Plugin"
   description: "Trace opencode with an OpenTelemetry plugin. Record agent turns, model calls, tool calls, subagents, token usage, cost, and session events in telemetry.dev."
@@ -74,7 +74,7 @@ Add the package as a dependency of the opencode config directory. opencode runs 
 ```json .opencode/package.json
 {
   "dependencies": {
-    "@telemetry-dev/opencode": "^0.1.9"
+    "@telemetry-dev/opencode": "^0.2.14"
   }
 }
 ```
@@ -127,15 +127,13 @@ By default the plugin sends:
 
 Set both options to `false` to stop sending this content, either in `opencode.json` as shown above or in a plugin file. In a plugin file, `mask` can also change or drop individual values before they are sent.
 
-These are sent whatever the options:
+The integration still sends session IDs, the agent name, provider and model names, token counts, cost, finish reasons, and timings.
 
-- Session IDs, the agent name, provider and model names, token counts, cost, finish reasons, and timings.
-- The error text of failed tools. This is what opencode returns to the model, so it can contain file or command content.
-- The message of `session.error` events, on spans and as the `opencode.error.message` log attribute, and provider error messages on `chat` spans.
+Span exception messages need both capture options on. A failed tool's error can include file contents or command output. With a `mask`, the span uses `tool <name> failed` instead of that text and `session error` instead of the session error text. Provider messages pass through `mask`.
 
-`mask` doesn't apply to these error messages in version 0.1.9.
+On a `session.error` log, `opencode.error.message` follows `captureOutput` and `mask`.
 
-telemetry.dev's [privacy settings](/platform/privacy) can also drop recognized prompt and response content before storage, but only after it has left your machine.
+The exporter also leaves out recognized content while the project's [capture setting](/platform/privacy#how-the-sdk-learns-the-capture-setting) is off or unknown. A running plugin can still send content until it learns the new setting.
 
 ## How it runs
 
