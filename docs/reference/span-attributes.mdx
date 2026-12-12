@@ -1,7 +1,7 @@
 ---
 title: Span attributes
 description: Send recognized OpenTelemetry attributes for models, tools, agents, users, and content.
-lastModified: 2026-12-06
+lastModified: 2026-12-12
 seo:
   title: "GenAI Span Attributes for LLM Tracing"
   description: "Send OpenTelemetry gen_ai span attributes for models, tools, agents, users, and content. The ingest API reads them into search fields, token totals, and cost."
@@ -206,6 +206,10 @@ An `exception` or `gen_ai.client.operation.exception` span event adds `exception
 | `gen_ai.agent.id` | Attribute only |
 
 "Attribute only" means the value is kept in the span's stored attributes but has no field of its own.
+
+## Content left out by the SDK
+
+`telemetry.dev.capture.omitted` set to `project` means the exporter removed content from this span or log before sending it. The project's capture setting was off or the exporter hadn't received it yet. Turning capture back on can't restore that content. Read [How the SDK learns the capture setting](/platform/privacy#how-the-sdk-learns-the-capture-setting).
 
 ## Sandboxes
 

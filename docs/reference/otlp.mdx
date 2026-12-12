@@ -1,7 +1,7 @@
 ---
 title: OTLP ingest API
 description: Send OTLP/HTTP traces, logs, and metrics to telemetry.dev.
-lastModified: 2026-12-06
+lastModified: 2026-12-12
 seo:
   title: "OTLP/HTTP Ingest API (Protobuf and JSON)"
   description: "Send OpenTelemetry traces, logs, and metrics to telemetry.dev over OTLP/HTTP with protobuf or JSON. This page gives endpoints, authentication, limits, and error responses."
@@ -177,6 +177,10 @@ The server never returns OTLP partial-success counts. A batch is either accepted
 
 Every response from the ingest API, including errors, carries the header `x-telemetry-dev: telemetry.dev`.
 
+Successful OTLP responses also carry `x-telemetry-dev-capture: on` or `off`. The value is `off` if any environment in the request has prompt capture off. For a retry of an already accepted batch that the server doesn't decode again, the answer covers all environments in the project.
+
+To check before sending content, send a valid OTLP export with the resource and no records, with `x-telemetry-dev-capture-probe: 1`. The server returns `200` with the setting and stores nothing. The [built-in SDK exporters](/platform/privacy#how-the-sdk-learns-the-capture-setting) do this before the first span or log export.
+
 ## Error responses
 
 An OTLP error body is a `google.rpc.Status` in protobuf or JSON, with the same encoding as the request. It carries only a message:
@@ -197,7 +201,7 @@ telemetry.dev also records each rejection of an authenticated request on the pro
 | `400` | `invalid_json` | `Failed to decode OTLP JSON payload` | The JSON does not parse or is not valid UTF-8. | No |
 | `400` | `invalid_id` | Names the field, such as `Span span_id must be exactly 8 bytes` | A trace or span ID has the wrong length, is all zeros on a span, or is not hex in JSON. | No |
 | `400` | `invalid_payload` | Describes the problem | A bad or missing timestamp, a duplicate or `snake_case` JSON key, a non-integer enum, nesting that is too deep, or a trace token total above 2<sup>53</sup> − 1. | No |
-| `400` | `empty_payload` | `OTLP request body is empty`, or `Request contains no spans`, `no log records`, or `no metric data points` | The body is empty or contains no items. | No |
+| `400` | `empty_payload` | `OTLP request body is empty`, or `Request contains no spans`, `no log records`, or `no metric data points` | The body is empty or contains no items, except for a [capture probe](#success-response). | No |
 | `401` | `invalid_api_key` | `Authorization must be Bearer td_live_xxx` or `API key was not accepted` | The key is missing, malformed, unknown, or revoked. | No |
 | `403` | `environment_mismatch` | Names the key's environment: `API key is scoped to environment "staging", but the request sent "production"`, `API key is scoped to environment "staging" and needs Run experiments to send "experiment"`, or `API key is scoped to environment "staging", but this trace is stored in another environment` | A resource environment, or the stored trace's environment, differs from the key's environment. Sending `experiment` needs **Run experiments** access. | No |
 | `403` | `insufficient_scope` | `This API key cannot send telemetry. Create a key with Send telemetry access.` | The **Access** of the key does not have **Send telemetry**. Read [Select the access of a key](/platform/api-keys#select-the-access-of-a-key). | No |

@@ -1,7 +1,7 @@
 ---
 title: Cursor
 description: Trace Cursor agent turns, responses, thinking, tools, subagents, and lifecycle events through Cursor hooks.
-lastModified: 2026-10-26
+lastModified: 2026-12-12
 seo:
   title: "Cursor Telemetry: Trace the Cursor Agent"
   description: "Trace the Cursor agent through Cursor hooks. Record agent turns, responses, thinking, tool calls, subagents, and lifecycle events with no change to the agent."
@@ -9,7 +9,7 @@ seo:
 
 `@telemetry-dev/cursor` traces Cursor's agent through [Cursor hooks](https://cursor.com/docs/hooks). You install a small CLI, it adds hooks to your user-level Cursor settings, and each agent turn appears in telemetry.dev as a span with its tool calls and subagents. It doesn't change what the agent does.
 
-This integration sends your prompts, the agent's responses and thinking text, tool arguments, and tool results, including file contents and command output. Version 0.1.8 has no setting to turn that off on your machine. Read [What leaves your machine](#what-leaves-your-machine) before you install it.
+By default the integration sends prompts, responses, thinking text, tool arguments, and tool results, including file contents and command output. To leave these out, [turn off capture](#what-leaves-your-machine) when you install the hooks.
 
 ## Before you start
 
@@ -80,7 +80,7 @@ invoke_agent cursor
 - `chat` spans record the model name and the assistant text.
 - `sessionStart`, `sessionEnd`, `afterFileEdit`, `subagentStart`, and `preCompact` become logs.
 
-Every span and log also carries the Cursor conversation and generation IDs, your workspace path, and the email address of your Cursor account.
+Spans and logs carry the Cursor conversation and generation IDs and, by default, your workspace path. From `@telemetry-dev/cursor` 0.2.14, the integration no longer sends the email address of your Cursor account.
 
 Cursor hooks don't report token usage or cost, so these traces have neither.
 
@@ -92,16 +92,21 @@ By default the integration sends this content to telemetry.dev:
 - The agent's responses and thinking text.
 - Tool arguments and tool results, which include file contents, shell commands, and their output.
 
-The SDK settings that control this, `captureInput` and `captureOutput`, are both on. Version 0.1.8 of the CLI has no flag, config key, or environment variable to change them.
+From 0.1.10, you can turn off input and output capture when you install the hooks:
 
-These are sent whatever the settings:
+```sh
+telemetry-dev-cursor install --api-key td_live_... --capture-input false --capture-output false
+```
 
-- Your Cursor account email, your workspace path, and the paths of files the agent edits.
-- The chat title, or the first 60 characters of the prompt, as the turn span's name.
+`captureInput` controls prompts, subagent tasks, and tool arguments. With it off, turn names use `invoke_agent` instead of the chat title or prompt. From 0.2.13, this also leaves the file path out of **File edited** logs. `captureOutput` controls responses, thinking text, and tool results. Span exception messages and stack traces need both settings on.
+
+Even with both settings off, the integration can still send:
+
+- Your workspace path.
 - Conversation, generation, subagent, and tool call IDs; model, tool, and subagent names; statuses, durations, and compaction counts.
-- Error messages from Cursor, including the error text of failed tools.
+- The `cursor.error.message` log attribute of `sessionEnd`.
 
-You can stop telemetry.dev from storing prompt and response content: turn off the environment's switch under **Prompt capture** in the project's [privacy settings](/platform/privacy). telemetry.dev then drops recognized content and replaces span names with `[REDACTED]` before storage. The content still leaves your machine, and identifiers, paths, and error text are still stored after built-in redaction.
+With **Prompt capture** off in the project's [privacy settings](/platform/privacy#how-the-sdk-learns-the-capture-setting), telemetry.dev drops recognized content and replaces span names with `[REDACTED]` before storage. From 0.2.12, the exporter also leaves out `cursor.workspace` and `cursor.file_path` while the setting is off or unknown. A running daemon can still send content until it learns the setting.
 
 To stop sending anything, run `telemetry-dev-cursor uninstall` and delete `~/.cursor/telemetry-dev.json`.
 
@@ -121,8 +126,11 @@ Environment variables take precedence over `~/.cursor/telemetry-dev.json`:
 | `TELEMETRY_DEV_BASE_URL` | `baseUrl` | `https://api.telemetry.dev` | OTLP ingest base URL. |
 | `TELEMETRY_DEV_ENVIRONMENT` | `environment` | `production` | Environment on traces and logs. |
 | `OTEL_SERVICE_NAME` | `serviceName` | `cursor` | OpenTelemetry service name. |
+| None | `captureInput` | `true` | Send prompts, subagent tasks, tool arguments, and edited file paths. |
+| None | `captureOutput` | `true` | Send responses, thinking text, and tool results. |
+| None | `enabled` | `true` | Set to `false` to stop all exports. |
 
-`install` writes `apiKey`, and `baseUrl` and `environment` when you pass them. If you omit `--api-key`, it reads `TELEMETRY_DEV_API_KEY`. Running `install` again rewrites the file and stops the daemon, so the next hook starts it with the new settings.
+`install` writes `apiKey`, and `baseUrl` and `environment` when you pass them. If you omit `--api-key`, it reads `TELEMETRY_DEV_API_KEY`. To apply a manual edit, run `install` again. It keeps `enabled`, `captureInput`, and `captureOutput` unless you override them, rewrites the other keys, and stops the daemon. Pass the key and any custom environment or base URL again. The next hook starts the daemon with the new settings.
 
 To remove the hooks:
 
@@ -134,7 +142,7 @@ telemetry-dev-cursor uninstall
 
 ## Limitations
 
-- **Windows machines shared with other users:** on Windows, the daemon listens on a named pipe whose name is based on your username, and version 0.1.8 doesn't check who created the pipe. Another user signed in to the same machine could create it first and receive your hook events. Don't use 0.1.8 on a Windows machine shared with people who shouldn't see your prompts and code.
+- **Shared Windows machines:** upgrade from 0.1.8 to 0.1.10 or later before sending hook events on a shared machine. Version 0.1.8 didn't verify the daemon's identity.
 - **Agent CLI:** `cursor-agent` sends only some hooks. As of CLI 2026.08 it doesn't send `beforeSubmitPrompt`, `afterAgentResponse`, or `stop`, so CLI traces have tool and thinking spans but no prompt or response text.
 - **Cloud agents:** cloud agents run only project hooks from `.cursor/hooks.json` in the repository, not the user-level hooks this installer writes. To trace them, add equivalent project hooks and provide the API key in the cloud environment.
 - **Tab:** the integration traces agent sessions, not Tab completions.

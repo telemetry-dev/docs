@@ -1,7 +1,7 @@
 ---
 title: Oh My Pi
 description: Trace Oh My Pi sessions, prompts, model calls, tools, token usage, timing, retries, and compaction.
-lastModified: 2026-11-14
+lastModified: 2026-12-12
 seo:
   title: "Oh My Pi Telemetry and OpenTelemetry Tracing"
   description: "Add telemetry to Oh My Pi with an extension. Trace each prompt with its model calls, tool calls, token usage, timing, retries, and compaction in telemetry.dev."
@@ -13,7 +13,7 @@ By default the extension sends your prompts, the session's system prompt, the mo
 
 ## Before you start
 
-- Oh My Pi 17 or later. Version 0.1.9 of the extension is tested with omp 17.1.8.
+- Oh My Pi 17 or later.
 - A telemetry.dev project and its API key. Keys start with `td_live_`.
 
 ## Set up
@@ -103,13 +103,14 @@ By default the extension sends:
 
 Set `captureInput` and `captureOutput` to `false` in an [extension file](#load-the-extension-from-a-file-instead) to stop sending this content. `mask` can change or drop individual values before they are sent. The package installed with `omp install` reads only environment variables, so it always uses the defaults.
 
-These are sent whatever the options:
+The local capture options do not cover:
 
 - Session IDs, the working directory (on the session start log), provider and model names, token counts, and timings.
-- The result text of a failed tool, as the span's error message. In version 0.1.9 this ignores `captureOutput` and `mask`.
-- Provider error messages, and the error text in retry and compaction logs.
+- The error text in retry and compaction logs.
 
-telemetry.dev's [privacy settings](/platform/privacy) can also drop recognized prompt and response content before storage, but only after it has left your machine.
+The SDK records span exception messages and stack traces only with both capture options on, and passes them through `mask`. Without a mask, a failed tool's result also appears as its exception message. With a mask, the message is `tool <name> failed` and the result follows `captureOutput` and `mask`.
+
+From 0.2.13, the exporter leaves out `omp.cwd` and recognized content while the project's [capture setting](/platform/privacy#how-the-sdk-learns-the-capture-setting) is off or unknown. A running extension can still send them until it learns the new setting.
 
 ## How it runs
 
