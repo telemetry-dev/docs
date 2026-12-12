@@ -1,7 +1,7 @@
 ---
 title: Evaluators
 description: Score replies with LLM judges, code checks, rules, human scores, and user feedback, on experiments and on a sample of live traces.
-lastModified: 2026-11-19
+lastModified: 2026-12-12
 ---
 
 An evaluator gives a score to a reply. The name of the evaluator is the name of its scores on traces and experiments. The scores of the **User feedback** evaluator have the name `user_feedback`. Evaluators score the items of [experiments](/evals/experiments) and a sample of new traces.
@@ -13,12 +13,13 @@ To see the evaluators of a project, select **Evals** in the project sidebar, the
 | Type | What gives the score | Score kinds |
 | --- | --- | --- |
 | **LLM judge** | A model reads the trace and gives a score with a reason. | Pass / fail, 0 to 1, 1 to 5, labels |
+| **Pairwise judge** | A model compares two replies to the same item. | A / Tie / B |
 | **Code check** | Your TypeScript or Python function. | Pass / fail, 0 to 1 |
 | **Rule** | Conditions on latency, cost, length, text, JSON, or a tool call. | Pass / fail |
 | **Human score** | Persons, in review queues and on the trace page. | Pass / fail, a number range, labels |
 | **User feedback** | Your app sends the thumbs up or down of your users. | Up / down |
 
-The **New evaluator** dialog also shows **Pairwise judge**: a model that selects the better of two replies from two experiments. At this time, telemetry.dev saves no scores from pairwise judges. You can run one with **Try it** on two experiments of the same dataset.
+A **Pairwise judge** saves its verdict for each pair of replies from two experiments on the same dataset. Use **Try it** to preview a judgment, or [compare experiments](/evals/experiments#judge-replies) to save the results.
 
 LLM judges, code checks, and rules can score experiments and live traces. Human scores come from [review queues](/evals/review-queues) and from [**Add score**](/evals/scores#add-a-score-on-a-trace) on a trace. User feedback comes from your app. Read [Send scores from your app](/evals/scores#send-scores-from-your-app).
 
