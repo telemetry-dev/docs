@@ -71,9 +71,11 @@ If the page says **telemetry.dev has not verified this app**, the app's name was
 
 Every tool reads only within the project's retention period. A single result holds at most 40,000 characters.
 
-Use `list_findings` with `since` set to a deploy time to see what went wrong afterward. Filter by `kind`: `alert`, `check`, `reported_failure`, or `policy_break`. The last two are [possible issues](/platform/issues#possible-issues). A model identifies them, and `status` tells you whether someone marked one `fixed` or `not_a_problem`, or it remains `open`.
+Use `list_findings` with `since` set to a deploy time to see what went wrong afterward. Filter by `kind`: `alert`, `check`, `reported_failure`, `run_failure`, or `policy_break`. The last three are [possible issues](/platform/issues#possible-issues). A model identifies them, and `status` tells you whether someone marked one `fixed` or `not_a_problem`, or it remains `open`.
 
-Without [payload access](#prompts-and-outputs), `text_included` is `false`. The tool omits the reason for a failed check, the words of a reported failure, and the text of the rule and evidence for a policy break. You can still open the dashboard link to investigate.
+A `run_failure` is a failed run, grouped with the runs that failed the same way, and `occurrences` counts those runs in the window. One marked `fixed` is `open` again when a newer run fails the same way. A `policy_break` is a result of the earlier check of tool calls against the agent's instructions or what the person asked, which telemetry.dev no longer runs; these expire about 14 days after their run, or sooner when the project keeps its data for less time.
+
+Without [payload access](#prompts-and-outputs), `text_included` is `false`. The tool omits the reason for a failed check, the words of a reported failure, the summary of a run failure, whose title becomes a generic one, and the text of the rule and evidence for a policy break. You can still open the dashboard link to investigate.
 
 ### Time windows
 

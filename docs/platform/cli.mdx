@@ -119,7 +119,7 @@ telemetry usage --range 30d --by user
 
 To check what happened after a deploy, pass its time to `telemetry findings --since 2026-12-07T14:00:00Z --json`. Without `--since`, the command searches the last 7 days. Use `--until` to stop at the next deploy. Results start with the newest finding and include links to the dashboard.
 
-Use `--kind alert` for alerts that opened or `--kind check` for automatic checks that failed. From 0.1.9, `--kind reported_failure` finds runs whose next user message reports a failure, and `--kind policy_break` finds tool calls that went against instructions. A model identifies these [possible issues](/platform/issues#possible-issues), so check the run before acting on one.
+Use `--kind alert` for alerts that opened or `--kind check` for automatic checks that failed. From 0.1.9, `--kind reported_failure` finds runs whose next user message reports a failure, and `--kind policy_break` finds tool calls that went against instructions or what the person asked; telemetry.dev no longer runs that check, so it lists only older results until they expire. From 0.1.10, `--kind run_failure` finds failed runs, grouped by how they failed, with the number of runs in each group. A model identifies these [possible issues](/platform/issues#possible-issues), so check the run before acting on one.
 
 ### Time windows
 

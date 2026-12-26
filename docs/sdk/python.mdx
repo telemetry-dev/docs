@@ -298,7 +298,7 @@ The SDK drops unknown keys and logs a debug message.
 
 When you build spans by hand, pass the content of each run in the span fields, so its trace shows what the agent was told and what it did. Provider integrations do this for you. Content in `metadata` or under attribute keys of your own is not read as input or output.
 
-The Issues page reads this content to find possible issues: runs after which the person's next message says the agent failed. It reads what the person asked, which tools the agent called and whether they failed, the agent's last messages, and the person's next message in the same session. It also checks the agent's tool calls against its system prompt. Set a session ID with [`propagate_attributes()`](#add-user-session-and-metadata) so it can link the runs of one conversation.
+The Issues page reads this content to find possible issues: runs after which the person's next message says the agent failed, and runs in which the agent went wrong or left the task undone. It reads what the person asked, the agent's system prompt, which tools the agent called with their arguments and results, the agent's last messages, any recorded error, and the person's next message in the same session. Set a session ID with [`propagate_attributes()`](#add-user-session-and-metadata) so it can link the runs of one conversation.
 
 - Put the system prompt in `system_instructions` on the `"generation"` span of each model call. The Issues page reads it only there. An `"agent"` span also shows it as part of its input, and tool and plain spans keep it as an attribute without showing it.
 - Put the messages the model received in `input`, and its reply, including any tool calls it asked for, in `output`.
@@ -454,7 +454,7 @@ By default the SDK records span input and output. Turn either off for all spans 
 
 :::warning[Capture off limits problem detection]
 
-With `capture_input` or `capture_output` off, the Issues page still finds failed model calls, cut-off replies, failing tools, spend jumps, and stopped traffic. Possible issues come from what the person asked, what the agent did and said, and the person's next message. With `capture_input` off, the Issues page finds none in those runs. With `capture_output` off, it reads them without what the agent said. Where a `mask` replaces content, the Issues page reads only the replacement.
+With `capture_input` or `capture_output` off, the Issues page still finds failed model calls, cut-off replies, failing tools, spend jumps, and stopped traffic. Possible issues come from what the person asked, what the agent did and said, and the person's next message. With `capture_input` off, it can still find a failed run that called a tool, or a run in a session that recorded an error, from what the agent said and its tool results, but without what the person asked, the agent's instructions, or the person's next message. With `capture_output` off, it reads them without what the agent said or its tool results. Where a `mask` replaces content, the Issues page reads only the replacement.
 
 :::
 
