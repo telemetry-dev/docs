@@ -454,7 +454,7 @@ By default the SDK records span input and output. Turn either off for all spans 
 
 :::warning[Capture off limits problem detection]
 
-With `capture_input` or `capture_output` off, the Issues page still finds failed model calls, cut-off replies, failing tools, spend jumps, and stopped traffic. Possible issues come from what the person asked, what the agent did and said, and the person's next message. With `capture_input` off, it can still find a failed run that called a tool or recorded an error, from what the agent said and its tool results, but without what the person asked, the agent's instructions, or the person's next message. With `capture_output` off, it reads them without what the agent said or its tool results. Where a `mask` replaces content, the Issues page reads only the replacement.
+With `capture_input` or `capture_output` off, the Issues page still finds failed model calls, cut-off replies, failing tools, spend jumps, and stopped traffic. Possible issues come from what the person asked, what the agent did and said, and the person's next message. With `capture_input` off, it can still find a failed run that called a tool, or a run in a session that recorded an error, from what the agent said and its tool results, but without what the person asked, the agent's instructions, or the person's next message. With `capture_output` off, it reads them without what the agent said or its tool results. Where a `mask` replaces content, the Issues page reads only the replacement.
 
 :::
 
