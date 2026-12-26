@@ -55,10 +55,15 @@ A fixed issue that happens again goes back to **Open** with the badge **Back aft
 
 ## Possible issues
 
-Under **Possible**, the page can also list runs that might have gone wrong but that the traces do not state as failures. One kind is a run after which the person's next message in the same session said the agent's work failed. It shows the person's words, with **See the run** and **See the message**.
+Under **Possible**, the page can also list runs that an AI model found might have gone wrong. There are two kinds:
+
+- A run after which the person's next message in the same session said the agent's work failed. It shows the person's words, with **See the run** and **See the message**.
+- A failed run: the agent went wrong or left the task undone, such as saying it made a change that no tool call made. Runs that fail the same way are grouped into one issue, whose title names the failure. An issue with more than one run shows how many, links to up to 3 example runs, and has **See latest run**. If you mark it **Fixed** and a newer run fails the same way, it goes back to **Open** with the badge **Back after fixed**.
+
+Possible issues from the earlier check of tool calls against the agent's instructions or what the person asked, which telemetry.dev no longer runs, stay on this page for up to 7 days after their run.
 
 An AI model finds possible issues by reading your runs, on our AI provider, at no cost to you and without your provider keys. These checks run by default, and an owner or admin can turn them off in the project's Privacy settings. Read [Issue checks](/platform/privacy#issue-checks).
 
-Possible issues are a guess from the conversation, and many are wrong. Check the run before you act on one, then mark it **Fixed** if it was a real problem or **Not a problem** if it was not. The group says how many of those marked in the last 90 days were real problems. Possible issues do not count in the verdict at the top of the page.
+Possible issues are a model's guess from the run, and many are wrong. Check the run before you act on one, then mark it **Fixed** if it was a real problem or **Not a problem** if it was not. The group says how many of those marked in the last 90 days were real problems. Possible issues do not count in the verdict at the top of the page.
 
-Finding possible issues needs the content of your runs, such as what the person asked and what the agent did and said, and a session ID that links the runs of one conversation. When your newest runs leave some of this out, a **Not recorded** section names what is missing (**Prompts**, **Instructions**, **Tool calls**, or **Session ID**) and how to record it. Read Record what your agent sees and does for [TypeScript](/sdk/typescript#record-what-your-agent-sees-and-does) or [Python](/sdk/python#record-what-your-agent-sees-and-does).
+Finding possible issues needs the content of your runs, such as what the person asked and what the agent did and said, and, to read the person's next message, a session ID that links the runs of one conversation. When your newest runs leave some of this out, a **Not recorded** section names what is missing (**Prompts**, **Instructions**, **Tool calls**, or **Session ID**) and how to record it. Read Record what your agent sees and does for [TypeScript](/sdk/typescript#record-what-your-agent-sees-and-does) or [Python](/sdk/python#record-what-your-agent-sees-and-does).

@@ -107,10 +107,10 @@ Capture settings do not apply to the outputs that your code sends with `runExper
 
 ## Issue checks
 
-The [Issues](/platform/issues#possible-issues) page also lists problems that your traces do not mark as errors. To find them, two checks have an AI model read your runs. They run on every project by default, with nothing to set up:
+The [Issues](/platform/issues#possible-issues) page also lists problems that an AI model finds in your runs. To find them, two checks have an AI model read your runs. They run on every project by default, with nothing to set up:
 
 - **The person's next message.** For a run in a session, a model reads the run, the person's next message in that session, and other runs of the session, and decides whether the message says the agent's work failed.
-- **The agent's instructions.** For a run that called a tool, a model reads the run's instructions and the run, with up to 12 earlier runs of its session, and decides whether a tool call broke the instructions or what the person asked.
+- **Failed runs.** For a run with a next message, a tool call, recorded instructions, or a recorded error, a model reads the run, its instructions, any next message, and up to 6 earlier runs of its session. A second model confirms whether the agent went wrong or left the task undone, and repeats of the same failure are grouped into one issue.
 
 The checks read the content that telemetry.dev stored, after capture settings and redaction: inputs and outputs, system prompts, and tool calls with their arguments and results. They send it to our AI provider, named on the [sub-processor page](https://telemetry.dev/subprocessors), at no cost to you and without your provider keys. The [DPA](https://telemetry.dev/dpa) says what the provider may keep and for how long. An environment with capture off gives the checks nothing new to read, because they read only stored content.
 
